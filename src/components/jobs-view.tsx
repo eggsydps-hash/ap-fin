@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
 import {
-  CURRENCIES,
   JOB_TYPES,
   WORK_STATUSES,
   type Currency,
@@ -79,7 +78,6 @@ export function JobsView({
   const [search, setSearch] = useState("");
   const [clientFilter, setClientFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [currencyFilter, setCurrencyFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "due_asc">(
     "date_desc",
   );
@@ -107,7 +105,6 @@ export function JobsView({
     const q = search.trim().toLowerCase();
     const list = initialJobs.filter((job) => {
       if (clientFilter !== "all" && job.clientId !== clientFilter) return false;
-      if (currencyFilter !== "all" && job.currency !== currencyFilter) return false;
       if (statusFilter === "overdue" && !job.derived.isOverdue) return false;
       if (
         (statusFilter === "unpaid" ||
@@ -133,7 +130,7 @@ export function JobsView({
       return b.jobDate.localeCompare(a.jobDate);
     });
     return list;
-  }, [initialJobs, search, clientFilter, statusFilter, currencyFilter, sortBy]);
+  }, [initialJobs, search, clientFilter, statusFilter, sortBy]);
 
   function openAddJob() {
     setError(null);
@@ -189,16 +186,11 @@ export function JobsView({
     if (!jobModal) return;
     setError(null);
 
-    const amountMinor = parseMoneyToMinorUnits(jobModal.amount, jobModal.currency);
+    const amountMinor = parseMoneyToMinorUnits(jobModal.amount, "USD");
     if (amountMinor === null || amountMinor < 0) {
       setError("Enter a valid non-negative amount.");
       return;
     }
-
-    const fxRateToVnd =
-      jobModal.currency === "VND"
-        ? 1
-        : Math.max(1, Math.round(Number(jobModal.fxRateToVnd) || defaultUsdRate));
 
     setSaving(true);
     try {
@@ -208,8 +200,8 @@ export function JobsView({
         title: jobModal.title,
         type: jobModal.type,
         amountMinor,
-        currency: jobModal.currency,
-        fxRateToVnd,
+        currency: "USD" as const,
+        fxRateToVnd: defaultUsdRate,
         jobDate: jobModal.jobDate,
         dueDate: jobModal.dueDate || null,
         workStatus: jobModal.workStatus,
@@ -386,15 +378,6 @@ export function JobsView({
           <option value="partial">Partial</option>
           <option value="overdue">Overdue</option>
           <option value="paid">Paid</option>
-        </select>
-        <select
-          value={currencyFilter}
-          onChange={(e) => setCurrencyFilter(e.target.value)}
-          className="h-9 rounded-lg border border-border bg-background px-2.5 text-[13px]"
-        >
-          <option value="all">All currencies</option>
-          <option value="USD">USD</option>
-          <option value="VND">VND</option>
         </select>
         <select
           value={sortBy}
@@ -609,37 +592,17 @@ export function JobsView({
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Amount</label>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-[12px] font-medium">Amount (USD)</label>
                 <input
                   required
                   value={jobModal.amount}
                   onChange={(e) =>
                     setJobModal({ ...jobModal, amount: e.target.value })
                   }
-                  placeholder={jobModal.currency === "USD" ? "80.00" : "1500000"}
+                  placeholder="80.00"
                   className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
                 />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Currency</label>
-                <select
-                  value={jobModal.currency}
-                  onChange={(e) =>
-                    setJobModal({
-                      ...jobModal,
-                      currency: e.target.value as Currency,
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
               </div>
 
               <div className="space-y-1">
@@ -688,21 +651,6 @@ export function JobsView({
                   ))}
                 </select>
               </div>
-
-              {jobModal.currency === "USD" ? (
-                <div className="space-y-1">
-                  <label className="text-[12px] font-medium">FX rate to VND</label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={jobModal.fxRateToVnd}
-                    onChange={(e) =>
-                      setJobModal({ ...jobModal, fxRateToVnd: e.target.value })
-                    }
-                    className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                  />
-                </div>
-              ) : null}
 
               <div className="space-y-1 sm:col-span-2">
                 <label className="text-[12px] font-medium">Notes</label>
@@ -768,7 +716,7 @@ export function JobsView({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-[12px] font-medium">
-                    Amount ({paymentModal.job.currency})
+                    Amount (USD)
                   </label>
                   <input
                     required

@@ -2,7 +2,6 @@ import { z } from "zod";
 import type { Currency } from "@/db/schema";
 import { CHART_COLORS } from "./colors";
 import { addDays, diffDays, getMonthBounds, getTodayIsoDate } from "./dates";
-import { toVndMinorUnits } from "./money";
 import type { ClientWithStats, JobWithDerived } from "./queries";
 import { derivePaymentState } from "./status";
 import { computeUnpaidSummary } from "./unpaid";
@@ -171,16 +170,8 @@ function isInRange(
   return true;
 }
 
-function toDisplayMinor(
-  amountMinor: number,
-  sourceCurrency: Currency,
-  fxRateToVnd: number,
-  displayCurrency: Currency,
-): number {
-  if (displayCurrency === "USD") {
-    return sourceCurrency === "USD" ? amountMinor : 0;
-  }
-  return toVndMinorUnits(amountMinor, sourceCurrency, fxRateToVnd);
+function toUsdCents(amountMinor: number): number {
+  return amountMinor;
 }
 
 function computeDeltaPct(
@@ -284,12 +275,10 @@ export function computeOverviewAnalytics(params: {
   jobs: JobWithDerived[];
   clients: ClientWithStats[];
   filters: OverviewFilters;
-  baseCurrency?: Currency;
 }): OverviewAnalytics {
-  const { jobs, clients, filters, baseCurrency = "USD" } = params;
+  const { jobs, clients, filters } = params;
 
-  const displayCurrency: Currency =
-    filters.currency === "all" ? baseCurrency : filters.currency;
+  const displayCurrency: Currency = "USD";
 
   const previousPeriod =
     filters.fromIso && filters.toIso
@@ -367,33 +356,18 @@ export function computeOverviewAnalytics(params: {
     if (job.workStatus !== "cancelled") {
       // Billed by job_date
       if (isInRange(job.jobDate, filters.fromIso, filters.toIso)) {
-        billedMinor += toDisplayMinor(
-          job.amountMinor,
-          job.currency,
-          job.fxRateToVnd,
-          displayCurrency,
-        );
+        billedMinor += toUsdCents(job.amountMinor);
         jobCountInPeriod += 1;
       } else if (
         previousPeriod &&
         isInRange(job.jobDate, previousPeriod.prevFrom, previousPeriod.prevTo) &&
         prevBilledMinor !== null
       ) {
-        prevBilledMinor += toDisplayMinor(
-          job.amountMinor,
-          job.currency,
-          job.fxRateToVnd,
-          displayCurrency,
-        );
+        prevBilledMinor += toUsdCents(job.amountMinor);
       }
 
       // Current outstanding & overdue (as of todayIso)
-      const currentOutDisplay = toDisplayMinor(
-        job.derived.outstandingMinor,
-        job.currency,
-        job.fxRateToVnd,
-        displayCurrency,
-      );
+      const currentOutDisplay = toUsdCents(job.derived.outstandingMinor);
       outstandingMinor += currentOutDisplay;
       cAgg.unpaidMinor += currentOutDisplay;
       if (job.derived.isOverdue) {
@@ -417,12 +391,7 @@ export function computeOverviewAnalytics(params: {
           dueDate: job.dueDate,
           todayIso: previousPeriod.prevTo,
         });
-        const prevOutDisplay = toDisplayMinor(
-          prevState.outstandingMinor,
-          job.currency,
-          job.fxRateToVnd,
-          displayCurrency,
-        );
+        const prevOutDisplay = toUsdCents(prevState.outstandingMinor);
         prevOutstandingMinor += prevOutDisplay;
         if (prevState.isOverdue) {
           prevOverdueMinor += prevOutDisplay;
@@ -432,12 +401,7 @@ export function computeOverviewAnalytics(params: {
 
     // Payments received by paid_at
     for (const p of job.payments) {
-      const displayAmount = toDisplayMinor(
-        p.amountMinor,
-        job.currency,
-        p.fxRateToVnd,
-        displayCurrency,
-      );
+      const displayAmount = toUsdCents(p.amountMinor);
 
       if (isInRange(p.paidAt, filters.fromIso, filters.toIso)) {
         receivedMinor += displayAmount;

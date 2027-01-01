@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
-import { CURRENCIES, type Currency } from "@/db/schema";
+import type { Currency } from "@/db/schema";
 
 interface SettingsFormProps {
   initial: {
@@ -18,12 +18,8 @@ interface SettingsFormProps {
 export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
   const router = useRouter();
   const [workspaceName, setWorkspaceName] = useState(initial.workspaceName);
-  const [baseCurrency, setBaseCurrency] = useState<Currency>(initial.baseCurrency);
   const [defaultPaymentTermsDays, setDefaultPaymentTermsDays] = useState(
     String(initial.defaultPaymentTermsDays),
-  );
-  const [defaultUsdRate, setDefaultUsdRate] = useState(
-    String(initial.defaultUsdRate),
   );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -40,14 +36,10 @@ export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           workspaceName,
-          baseCurrency,
+          baseCurrency: "USD",
           defaultPaymentTermsDays: Math.max(
             0,
             Math.round(Number(defaultPaymentTermsDays) || 14),
-          ),
-          defaultUsdRate: Math.max(
-            1,
-            Math.round(Number(defaultUsdRate) || 25000),
           ),
         }),
       });
@@ -75,44 +67,16 @@ export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="space-y-1">
-          <label className="text-[12px] font-medium">Base currency</label>
-          <select
-            value={baseCurrency}
-            onChange={(e) => setBaseCurrency(e.target.value as Currency)}
-            className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-[12px] font-medium">Payment terms (days)</label>
-          <input
-            type="number"
-            min={0}
-            max={365}
-            value={defaultPaymentTermsDays}
-            onChange={(e) => setDefaultPaymentTermsDays(e.target.value)}
-            className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <label className="text-[12px] font-medium">Default USD → VND</label>
-          <input
-            type="number"
-            min={1}
-            value={defaultUsdRate}
-            onChange={(e) => setDefaultUsdRate(e.target.value)}
-            className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-          />
-        </div>
+      <div className="max-w-[200px] space-y-1">
+        <label className="text-[12px] font-medium">Payment terms (days)</label>
+        <input
+          type="number"
+          min={0}
+          max={365}
+          value={defaultPaymentTermsDays}
+          onChange={(e) => setDefaultPaymentTermsDays(e.target.value)}
+          className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
+        />
       </div>
 
       {error ? (

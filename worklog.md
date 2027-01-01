@@ -97,6 +97,15 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - **API route hardening:** Added `DATABASE_URL` guard before `getDb()` in `jobs/[id]`, `clients/[id]`, `payments`, and `payments/[id]` routes; ensured `PATCH /api/jobs/[id]` always resets `fxRateToVnd` to `1` when switching `currency` to `"VND"`.
 - **Verification:** `data/income.xlsx` dry-run shows 61/61 unique hashes (`$3,574.00` paid) in `Done jobs` and 6/6 unique hashes (`$520.00` unpaid) in `Jobs`; `typecheck` OK, `lint` OK, `test` 36/36 passed, `build` OK.
 
+## 2027-01-01 — USD-only simplification
+- Locked `getWorkspaceSettings()` (`src/lib/queries.ts`) to `baseCurrency: "USD"` and sorted clients by `receivedUsdMinor`.
+- Simplified `computeOverviewAnalytics` (`src/lib/analytics.ts`) to USD cents directly (no VND conversion).
+- Removed VND currency dropdowns, FX rate inputs, and VND totals from Overview, Unpaid, Jobs, Clients, Client detail, Import wizard, and Settings UIs.
+- Simplified CSV exports (`src/lib/csv.ts`) to USD-only columns (`amount_cents`, `amount_usd`, `paid_cents`, `outstanding_cents`, `fee_cents`, `*_usd_cents`).
+- Kept Postgres schema columns unchanged (`currency`, `fx_rate_to_vnd`, `base_currency`, `default_usd_rate`) — zero new migrations needed.
+- Updated `src/lib/analytics.test.ts` and `src/lib/csv.test.ts`.
+- **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 36/36 passed, `build` OK.
+
 ---
 
 ## Status

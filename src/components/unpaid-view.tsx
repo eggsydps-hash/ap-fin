@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
-import type { Currency } from "@/db/schema";
 import { getTodayIsoDate } from "@/lib/dates";
 import { formatMoney, parseMoneyToMinorUnits } from "@/lib/money";
 import type { JobWithDerived } from "@/lib/queries";
@@ -25,8 +24,6 @@ interface UnpaidViewProps {
   dbConfigured: boolean;
   hideHeader?: boolean;
   initialClientId?: string;
-  initialCurrency?: "all" | Currency;
-  baseCurrency?: Currency;
 }
 
 interface PartialModalState {
@@ -39,8 +36,7 @@ interface PartialModalState {
   note: string;
 }
 
-function minorToInputString(minor: number, currency: Currency): string {
-  if (currency === "VND") return String(minor);
+function minorToInputString(minor: number): string {
   const dollars = Math.floor(minor / 100);
   const cents = Math.abs(minor % 100);
   return cents === 0
@@ -53,17 +49,12 @@ export function UnpaidView({
   dbConfigured,
   hideHeader = false,
   initialClientId = "all",
-  initialCurrency = "all",
-  baseCurrency = "USD",
 }: UnpaidViewProps) {
   const router = useRouter();
   const [selectedBucket, setSelectedBucket] = useState<"all" | AgingBucket>(
     "all",
   );
   const [clientFilter, setClientFilter] = useState(initialClientId);
-  const [currencyFilter, setCurrencyFilter] = useState<"all" | Currency>(
-    initialCurrency,
-  );
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
   const [partialModal, setPartialModal] = useState<PartialModalState | null>(
     null,
@@ -86,20 +77,14 @@ export function UnpaidView({
   const preFilteredJobs = useMemo(() => {
     return initialJobs.filter((j) => {
       if (clientFilter !== "all" && j.clientId !== clientFilter) return false;
-      if (currencyFilter !== "all" && j.currency !== currencyFilter) {
-        return false;
-      }
       return true;
     });
-  }, [initialJobs, clientFilter, currencyFilter]);
+  }, [initialJobs, clientFilter]);
 
   const summary = useMemo(
     () => computeUnpaidSummary(preFilteredJobs),
     [preFilteredJobs],
   );
-
-  const displayCurrency: Currency =
-    currencyFilter === "all" ? baseCurrency : currencyFilter;
 
   const visibleJobs = useMemo(() => {
     if (selectedBucket === "all") return summary.jobs;
@@ -141,7 +126,7 @@ export function UnpaidView({
     setError(null);
     setPartialModal({
       job,
-      amount: minorToInputString(job.derived.outstandingMinor, job.currency),
+      amount: minorToInputString(job.derived.outstandingMinor),
       fee: "0",
       paidAt: getTodayIsoDate(),
       method: "PayPal",
@@ -232,17 +217,12 @@ export function UnpaidView({
             <p
               className={cn(
                 "tabular-nums text-[20px] font-semibold tracking-tight",
-                summary.totalOutstandingVndMinor > 0
+                summary.totalOutstandingUsdMinor > 0
                   ? "text-foreground"
                   : "text-positive",
               )}
             >
-              {formatMoney(
-                displayCurrency === "USD"
-                  ? summary.totalOutstandingUsdMinor
-                  : summary.totalOutstandingVndMinor,
-                displayCurrency,
-              )}
+              {formatMoney(summary.totalOutstandingUsdMinor, "USD")}
             </p>
           </div>
         </div>
@@ -269,8 +249,7 @@ export function UnpaidView({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {summary.buckets.map((bucket) => {
           const isOverdueBucket = bucket.key !== "not_due";
-          const amountMinor =
-            displayCurrency === "USD" ? bucket.usdMinor : bucket.vndMinor;
+          const amountMinor = bucket.usdMinor;
           const active = selectedBucket === bucket.key;
           return (
             <button
@@ -302,7 +281,7 @@ export function UnpaidView({
                     : "text-foreground",
                 )}
               >
-                {formatMoney(amountMinor, displayCurrency)}
+                {formatMoney(amountMinor, "USD")}
               </p>
               <p className="mt-0.5 text-[12px] text-muted">
                 {bucket.description}
@@ -342,19 +321,6 @@ export function UnpaidView({
             ))}
           </select>
         ) : null}
-
-        <select
-          value={currencyFilter}
-          onChange={(e) =>
-            setCurrencyFilter(e.target.value as "all" | Currency)
-          }
-          aria-label="Filter by currency"
-          className="h-9 rounded-lg border border-border bg-background px-2.5 text-[13px]"
-        >
-          <option value="all">All currencies ({baseCurrency} totals)</option>
-          <option value="USD">USD only</option>
-          <option value="VND">VND only</option>
-        </select>
       </div>
 
       <DashboardCard

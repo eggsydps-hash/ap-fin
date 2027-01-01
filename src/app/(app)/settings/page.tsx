@@ -11,19 +11,19 @@ const EXPORT_OPTIONS = [
     dataset: "jobs",
     label: "Jobs CSV",
     description:
-      "All jobs with minor-unit amounts, saved FX rates, VND equivalents, and derived payment status.",
+      "All jobs with USD amounts (cents and formatted), due dates, and derived payment status.",
   },
   {
     dataset: "payments",
     label: "Payments CSV",
     description:
-      "Every recorded payment with paid_at date, fee amount, method, reference ID, and VND equivalent.",
+      "Every recorded payment with paid_at date, USD amount, fee, method, and reference ID.",
   },
   {
     dataset: "clients",
     label: "Clients CSV",
     description:
-      "Client directory with billed, received, unpaid balances, and average days to pay.",
+      "Client directory with billed, received, unpaid USD balances, and average days to pay.",
   },
 ];
 
@@ -38,16 +38,16 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="text-[13px] text-muted">
-          Base currency, default payment terms, USD/VND exchange rate, and CSV
-          export.
+          Workspace name, default payment terms, and CSV export. All amounts are
+          in USD.
         </p>
       </div>
 
       <DashboardCard
         icon={<Settings className="h-4 w-4" />}
         title="Workspace preferences"
-        subtitle="Saved exchange rates remain locked on historical records"
-        footerLeft="Changes apply to newly created jobs and defaults"
+        subtitle="Default payment terms apply to newly created jobs"
+        footerLeft="Currency: USD ($)"
       >
         <SettingsForm
           initial={{

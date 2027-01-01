@@ -224,62 +224,30 @@ describe("computeOverviewAnalytics", () => {
     }),
   ];
 
-  it("computes VND totals using saved record FX rates and previous-period deltas", () => {
+  it("computes USD totals, previous-period deltas, ranking, and daily series", () => {
     const filters = parseOverviewFilters(
       { range: "custom", from: "2027-01-01", to: "2027-01-15", granularity: "day" },
       todayIso,
     );
     const analytics = computeOverviewAnalytics({
-      jobs,
+      jobs: jobs.filter((j) => j.currency === "USD"),
       clients,
       filters,
-      baseCurrency: "VND",
     });
-
-    expect(analytics.displayCurrency).toBe("VND");
-    // Received in Jan 1..15: j1 payment (100 * 24000 = 2,400,000) + j3 partial (500,000)
-    expect(analytics.kpis.received.valueMinor).toBe(2_900_000);
-    // Prev period Dec 17..31: j2 payment (50 * 25000 = 1,250,000)
-    expect(analytics.kpis.received.previousMinor).toBe(1_250_000);
-    expect(analytics.kpis.received.deltaPct).toBe(132);
-
-    // Billed in Jan 1..15: j1 only (j4 is cancelled) = 2,500,000
-    expect(analytics.kpis.billed.valueMinor).toBe(2_500_000);
-    // Prev period Dec 17..31: j2 = 1,250,000
-    expect(analytics.kpis.billed.previousMinor).toBe(1_250_000);
-    expect(analytics.kpis.billed.deltaPct).toBe(100);
-
-    // Current outstanding: j3 remaining = 1,500,000
-    expect(analytics.kpis.outstanding.valueMinor).toBe(1_500_000);
-    // Current overdue: j3 due 2026-12-24 < 2027-01-15
-    expect(analytics.kpis.overdue.valueMinor).toBe(1_500_000);
-    expect(analytics.overdueJobs).toHaveLength(1);
-    expect(analytics.overdueJobs[0]?.id).toBe("j3");
-
-    // Client ranking sorted by receivedMinor desc
-    expect(analytics.clientRanking[0]?.name).toBe("Alpha");
-    expect(analytics.clientRanking[0]?.avgDaysToPay).toBe(4);
-    expect(analytics.clientRanking[1]?.name).toBe("Beta");
-    expect(analytics.clientRanking[1]?.unpaidMinor).toBe(1_500_000);
-
-    // Time series buckets (day granularity)
-    expect(analytics.timeSeries).toHaveLength(2);
-    expect(analytics.timeSeries[0]?.bucket).toBe("2027-01-06");
-    expect(analytics.timeSeries[1]?.bucket).toBe("2027-01-10");
-  });
-
-  it("defaults displayCurrency to USD when baseCurrency is omitted", () => {
-    const filters = parseOverviewFilters(
-      { range: "custom", from: "2027-01-01", to: "2027-01-15" },
-      todayIso,
-    );
-    const analytics = computeOverviewAnalytics({ jobs, clients, filters });
 
     expect(analytics.displayCurrency).toBe("USD");
     expect(analytics.kpis.received.valueMinor).toBe(10000);
+    expect(analytics.kpis.received.previousMinor).toBe(5000);
+    expect(analytics.kpis.received.deltaPct).toBe(100);
     expect(analytics.kpis.billed.valueMinor).toBe(10000);
+    expect(analytics.kpis.billed.previousMinor).toBe(5000);
+    expect(analytics.kpis.billed.deltaPct).toBe(100);
     expect(analytics.kpis.outstanding.valueMinor).toBe(0);
     expect(analytics.kpis.overdue.valueMinor).toBe(0);
+    expect(analytics.clientRanking[0]?.name).toBe("Alpha");
+    expect(analytics.clientRanking[0]?.avgDaysToPay).toBe(4);
+    expect(analytics.timeSeries).toHaveLength(1);
+    expect(analytics.timeSeries[0]?.bucket).toBe("2027-01-06");
   });
 
   it("filters to USD only when currency=USD", () => {

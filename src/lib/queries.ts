@@ -93,7 +93,7 @@ export async function getWorkspaceSettings(): Promise<WorkspaceSettings> {
     return {
       id: row.id,
       workspaceName: row.workspaceName,
-      baseCurrency: row.baseCurrency as Currency,
+      baseCurrency: "USD",
       defaultPaymentTermsDays: row.defaultPaymentTermsDays,
       defaultUsdRate: row.defaultUsdRate,
     };
@@ -284,7 +284,7 @@ export async function getClientsWithStats(): Promise<{
     };
   });
 
-  result.sort((a, b) => b.receivedVndMinor - a.receivedVndMinor);
+  result.sort((a, b) => b.receivedUsdMinor - a.receivedUsdMinor);
   return { clients: result, dbConfigured: true };
 }
 

@@ -66,25 +66,27 @@ describe("csv helpers", () => {
     }),
   };
 
-  it("builds jobs CSV with integer minor units, VND equivalent, and escaped cells", () => {
+  it("builds jobs CSV in USD with integer cents and escaped cells", () => {
     const csv = buildJobsCsv([sampleJob]);
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toContain("amount_minor,amount_formatted,paid_minor,outstanding_minor");
+    expect(lines[0]).toContain("amount_cents,amount_usd,paid_cents,outstanding_cents");
+    expect(lines[0]).not.toContain("vnd");
     expect(lines[1]).toContain('"Acme, Inc."');
-    expect(lines[1]).toContain("10000,$100.00,4000,6000,25000,2500000");
+    expect(lines[1]).toContain("10000,$100.00,4000,6000");
     expect(lines[1]).toContain("'=note");
   });
 
-  it("builds payments CSV using payment-level FX rates", () => {
+  it("builds payments CSV in USD with fees and references", () => {
     const csv = buildPaymentsCsv([sampleJob]);
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(2);
+    expect(lines[0]).not.toContain("vnd");
     expect(lines[1]).toContain("2027-01-05,A01012701");
-    expect(lines[1]).toContain("4000,$40.00,190,24500,980000,PayPal,TXN-123,no,deposit");
+    expect(lines[1]).toContain("4000,$40.00,190,PayPal,TXN-123,no,deposit");
   });
 
-  it("builds clients CSV", () => {
+  it("builds clients CSV in USD cents", () => {
     const client: ClientWithStats = {
       id: "c1",
       name: "Acme Studio",
@@ -105,6 +107,7 @@ describe("csv helpers", () => {
     const csv = buildClientsCsv([client]);
     const lines = csv.trim().split("\r\n");
     expect(lines).toHaveLength(2);
-    expect(lines[1]).toContain("Acme Studio,pay@acme.example,,referral,3,7500000,5000000,2500000");
+    expect(lines[0]).not.toContain("vnd");
+    expect(lines[1]).toContain("Acme Studio,pay@acme.example,,referral,3,30000,20000,10000,5");
   });
 });

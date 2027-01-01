@@ -347,8 +347,7 @@ export function ImportWizard() {
               {loading ? "Reading workbook…" : "Click to choose an .xlsx file"}
             </p>
             <p className="mt-1 text-[12px] text-muted">
-              Supports dd/mm/yyyy dates, Excel serial dates, 1.500.000 numbers,
-              and $/đ symbols.
+              Supports dd/mm/yyyy dates, Excel serial dates, and $ amounts.
             </p>
             <input
               type="file"
@@ -378,7 +377,7 @@ export function ImportWizard() {
           }
         >
           <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-[12px] font-medium text-foreground">
                   Sheet
@@ -396,45 +395,6 @@ export function ImportWizard() {
                 </select>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[12px] font-medium text-foreground">
-                  Default currency
-                </label>
-                <select
-                  value={defaults.defaultCurrency}
-                  onChange={(e) =>
-                    setDefaults((prev) => ({
-                      ...prev,
-                      defaultCurrency: e.target.value as "USD" | "VND",
-                    }))
-                  }
-                  className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                >
-                  <option value="USD">USD ($)</option>
-                  <option value="VND">VND (₫)</option>
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[12px] font-medium text-foreground">
-                  USD → VND rate (saved per record)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={defaults.defaultFxRateToVnd}
-                  onChange={(e) =>
-                    setDefaults((prev) => ({
-                      ...prev,
-                      defaultFxRateToVnd: Math.max(1, Number(e.target.value) || 25000),
-                    }))
-                  }
-                  className="tabular-nums h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="space-y-1.5">
                 <label className="text-[12px] font-medium text-foreground">
                   Default work status (if blank)
@@ -456,6 +416,9 @@ export function ImportWizard() {
                   <option value="delivered">Delivered</option>
                 </select>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
               <div className="space-y-1.5">
                 <label className="text-[12px] font-medium text-foreground">
@@ -591,7 +554,7 @@ export function ImportWizard() {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-border p-4">
               <p className="text-[12px] text-muted">Valid rows</p>
               <p className="tabular-nums mt-1 text-[22px] font-semibold">
@@ -609,16 +572,6 @@ export function ImportWizard() {
               <p className="tabular-nums text-[12px] text-muted">
                 Paid {formatMoney(preview.totals.USD.paidMinor, "USD")} · Unpaid{" "}
                 {formatMoney(preview.totals.USD.unpaidMinor, "USD")}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border p-4">
-              <p className="text-[12px] text-muted">VND totals</p>
-              <p className="tabular-nums mt-1 text-[20px] font-semibold">
-                {formatMoney(preview.totals.VND.billedMinor, "VND")}
-              </p>
-              <p className="tabular-nums text-[12px] text-muted">
-                Paid {formatMoney(preview.totals.VND.paidMinor, "VND")} · Unpaid{" "}
-                {formatMoney(preview.totals.VND.unpaidMinor, "VND")}
               </p>
             </div>
             <div className="rounded-2xl border border-border p-4">

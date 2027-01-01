@@ -5,20 +5,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Plus, Users, X } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
-import type { Currency } from "@/db/schema";
 import { formatMoney } from "@/lib/money";
 import type { ClientWithStats } from "@/lib/queries";
 
 interface ClientsViewProps {
   initialClients: ClientWithStats[];
   dbConfigured: boolean;
-  baseCurrency?: Currency;
 }
 
 export function ClientsView({
   initialClients,
   dbConfigured,
-  baseCurrency = "USD",
 }: ClientsViewProps) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -93,7 +90,7 @@ export function ClientsView({
         icon={<Users className="h-4 w-4" />}
         title="Client directory"
         subtitle={`${initialClients.length} clients`}
-        footerLeft="Totals shown in VND using saved record rates"
+        footerLeft="All totals in USD"
       >
         {initialClients.length === 0 ? (
           <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/60 text-[13px] text-muted">
@@ -114,14 +111,8 @@ export function ClientsView({
               </thead>
               <tbody className="divide-y divide-border/60">
                 {initialClients.map((c) => {
-                  const receivedMinor =
-                    baseCurrency === "USD"
-                      ? c.receivedUsdMinor
-                      : c.receivedVndMinor;
-                  const unpaidMinor =
-                    baseCurrency === "USD"
-                      ? c.unpaidUsdMinor
-                      : c.unpaidVndMinor;
+                  const receivedMinor = c.receivedUsdMinor;
+                  const unpaidMinor = c.unpaidUsdMinor;
                   return (
                   <tr key={c.id} className="hover:bg-surface-muted/50">
                     <td className="py-2.5 pr-3">
@@ -148,7 +139,7 @@ export function ClientsView({
                       {c.jobCount}
                     </td>
                     <td className="tabular-nums py-2.5 pr-3 text-right font-medium">
-                      {formatMoney(receivedMinor, baseCurrency)}
+                      {formatMoney(receivedMinor, "USD")}
                     </td>
                     <td className="tabular-nums py-2.5 pr-3 text-right">
                       <span
@@ -158,7 +149,7 @@ export function ClientsView({
                             : "text-muted"
                         }
                       >
-                        {formatMoney(unpaidMinor, baseCurrency)}
+                        {formatMoney(unpaidMinor, "USD")}
                       </span>
                     </td>
                     <td className="tabular-nums py-2.5 text-right text-muted">
