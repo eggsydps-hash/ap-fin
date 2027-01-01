@@ -36,38 +36,45 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const { sourceClientId, targetClientId } = parsed.data;
   const db = getDb();
 
-  const result = await db.transaction(async (tx) => {
-    const [source] = await tx
-      .select({ id: clients.id })
-      .from(clients)
-      .where(eq(clients.id, sourceClientId));
-    const [target] = await tx
-      .select({ id: clients.id })
-      .from(clients)
-      .where(eq(clients.id, targetClientId));
+  let result;
+  try {
+    result = await db.transaction(async (tx) => {
+      const [source] = await tx
+        .select({ id: clients.id })
+        .from(clients)
+        .where(eq(clients.id, sourceClientId));
+      const [target] = await tx
+        .select({ id: clients.id })
+        .from(clients)
+        .where(eq(clients.id, targetClientId));
 
-    if (!source) {
-      return { error: "Source client not found.", status: 404 as const };
-    }
-    if (!target) {
-      return { error: "Target client not found.", status: 404 as const };
-    }
+      if (!source) {
+        return { error: "Source client not found.", status: 404 as const };
+      }
+      if (!target) {
+        return { error: "Target client not found.", status: 404 as const };
+      }
 
-    const movedJobs = await tx
-      .update(jobs)
-      .set({ clientId: targetClientId, updatedAt: new Date() })
-      .where(eq(jobs.clientId, sourceClientId))
-      .returning({ id: jobs.id });
+      const movedJobs = await tx
+        .update(jobs)
+        .set({ clientId: targetClientId, updatedAt: new Date() })
+        .where(eq(jobs.clientId, sourceClientId))
+        .returning({ id: jobs.id });
 
-    await tx.delete(clients).where(eq(clients.id, sourceClientId));
+      await tx.delete(clients).where(eq(clients.id, sourceClientId));
 
-    return {
-      ok: true,
-      targetClientId,
-      removedClientId: sourceClientId,
-      movedJobsCount: movedJobs.length,
-    };
-  });
+      return {
+        ok: true,
+        targetClientId,
+        removedClientId: sourceClientId,
+        movedJobsCount: movedJobs.length,
+      };
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to merge clients.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: result.status });

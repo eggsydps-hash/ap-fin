@@ -177,6 +177,7 @@ export function OverviewDashboard({
       ? analytics.incomeByClientTop8.map((row) => ({
           ...row,
           receivedMinor: row.netReceivedMinor,
+          sharePct: row.netSharePct,
         }))
       : analytics.incomeByClientTop8;
 
@@ -485,7 +486,11 @@ export function OverviewDashboard({
                           )}
                         </td>
                         <td className="tabular-nums py-2.5 pr-3 text-right text-muted">
-                          {row.sharePct.toFixed(1)}%
+                          {(amountMode === "net"
+                            ? row.netSharePct
+                            : row.sharePct
+                          ).toFixed(1)}
+                          %
                         </td>
                         <td className="tabular-nums py-2.5 pr-3 text-right">
                           <span
@@ -632,7 +637,11 @@ export function OverviewDashboard({
                               )}
                             </td>
                             <td className="tabular-nums py-2 pr-2 text-right text-muted">
-                              {row.sharePct.toFixed(1)}%
+                              {(amountMode === "net"
+                                ? row.netSharePct
+                                : row.sharePct
+                              ).toFixed(1)}
+                              %
                             </td>
                             <td className="tabular-nums py-2 pr-2 text-right">
                               <span

@@ -124,6 +124,26 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Updated `src/components/job-edit-modal.tsx` label (`"Due date (end of month if blank)"`), removed the `Payment terms (days)` input from `src/components/settings-form.tsx`, and updated `src/app/(app)/settings/page.tsx` copy.
 - Added end-of-month assertion in `src/lib/import/normalize.test.ts`.
 
+## 2027-01-02 — PayPal CSR reconciliation (DB updated)
+- Audited live Neon DB (`13` clients, `67` jobs, `61` payments) against PayPal CSR CSV (`30` incoming USD transactions).
+- Executed single atomic transaction reconciling DB to source of truth:
+  - Merged `2` duplicate client pairs (`13` → `11` canonical clients) and backfilled names, emails, social URLs, and sources.
+  - Linked `1` missing payment reference to its matching multi-job PayPal transaction.
+  - Updated all `61` payments with exact PayPal `paid_at` dates (`Asia/Ho_Chi_Minh`, `date_estimated = false`), `method = "PayPal"`, invoice notes, and exact proportionally allocated fees (sum verified to the cent).
+- Verified live totals: Gross `$3,574.00`, Fees `$166.25`, Net `$3,407.75`, Unpaid `$520.00` (`6` jobs).
+
+## 2027-01-02 — PayPal CSR CSV import tab (local, uncommitted)
+- Added `src/lib/import/paypal-csr.ts` (RFC 4180 CSV parser, UTF-8 BOM stripping, incoming USD filter excluding holds/conversions/outgoing payments, exact proportional integer-cent fee allocation) and `src/lib/import/paypal-csr.test.ts`.
+- Added session-protected `POST /api/import/paypal/preview` and `POST /api/import/paypal/commit` (transactional update by `reference`, preserving exact gross/fee invariants).
+- Added `src/components/paypal-csv-import.tsx` and `src/components/import-tabs.tsx` on `/import` (`Excel Jobs (.xlsx)` | `PayPal CSR (.csv)`).
+
+## 2027-01-02 — Full project audit fixes (local, uncommitted)
+- **Inline new-client retry:** Updated `src/components/job-edit-modal.tsx` to store created client in local state and switch off `creatingClient` immediately after `POST /api/clients` succeeds so retrying a failed job save won't hit `409`.
+- **Net share % consistency:** Added `netSharePct` to `ClientRankingRow` (`src/lib/analytics.ts`) and wired it into both Overview Client ranking tables and bar-chart tooltips when toggled to **Net** (`src/components/overview-dashboard.tsx`).
+- **⌘K fresh results:** Removed `searchLoaded` short-circuit in `src/components/app-shell.tsx` so opening quick search refreshes jobs and clients.
+- **Unpaid December due dates (DB):** Updated 4 existing December jobs (`P22122601`, `P22122602`, `P22122603`, `A26122601`) from `+14d` to `2026-12-31`.
+- **Upload limit & error handling:** Aligned `.xlsx` and `.csv` upload limits/labels to **4 MB** (below Vercel's 4.5 MB body cap) across parser helpers, API routes, and import UIs; wrapped `POST /api/clients/merge` transaction in `try/catch`.
+
 ---
 
 ## Status

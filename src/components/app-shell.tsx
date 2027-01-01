@@ -65,7 +65,6 @@ export function AppShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
-  const [searchLoaded, setSearchLoaded] = useState(false);
   const [searchJobs, setSearchJobs] = useState<SearchJobItem[]>([]);
   const [searchClients, setSearchClients] = useState<SearchClientItem[]>([]);
 
@@ -81,7 +80,7 @@ export function AppShell({
   const openSearch = useCallback(() => {
     setSearchOpen(true);
     setSearchQuery("");
-    if (searchLoaded || searchLoading) return;
+    if (searchLoading) return;
     setSearchLoading(true);
     void Promise.all([
       fetch("/api/jobs").then((r) => (r.ok ? r.json() : { jobs: [] })),
@@ -94,7 +93,6 @@ export function AppShell({
         ]) => {
           setSearchJobs(jobsData.jobs ?? []);
           setSearchClients(clientsData.clients ?? []);
-          setSearchLoaded(true);
         },
       )
       .catch(() => {
@@ -103,7 +101,7 @@ export function AppShell({
       .finally(() => {
         setSearchLoading(false);
       });
-  }, [searchLoaded, searchLoading]);
+  }, [searchLoading]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

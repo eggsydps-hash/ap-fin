@@ -41,7 +41,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
   if (!file.name.toLowerCase().endsWith(".xlsx") || file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json(
-      { error: "Invalid file type or size (max 10 MB .xlsx)." },
+      { error: "Invalid file type or size (max 4 MB .xlsx)." },
       { status: 400 },
     );
   }

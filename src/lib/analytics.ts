@@ -233,6 +233,7 @@ export interface ClientRankingRow {
   feeMinor: number;
   netReceivedMinor: number;
   sharePct: number;
+  netSharePct: number;
   unpaidMinor: number;
   avgDaysToPay: number | null;
   paymentCount: number;
@@ -478,6 +479,10 @@ export function computeOverviewAnalytics(params: {
       sharePct:
         receivedMinor > 0
           ? Math.round((c.receivedMinor / receivedMinor) * 1000) / 10
+          : 0,
+      netSharePct:
+        netReceivedMinor > 0
+          ? Math.round(((c.receivedMinor - c.feeMinor) / netReceivedMinor) * 1000) / 10
           : 0,
       unpaidMinor: c.unpaidMinor,
       avgDaysToPay:

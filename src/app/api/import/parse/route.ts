@@ -33,7 +33,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json(
-      { error: "File must be between 1 byte and 10 MB." },
+      { error: "File must be between 1 byte and 4 MB." },
       { status: 400 },
     );
   }

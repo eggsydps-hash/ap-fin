@@ -39,6 +39,7 @@ export function JobEditModal({
   onClose,
   onSaved,
 }: JobEditModalProps) {
+  const [localClients, setLocalClients] = useState(clients);
   const [clientId, setClientId] = useState(
     job?.clientId ?? defaultClientId ?? clients[0]?.id ?? "",
   );
@@ -98,6 +99,14 @@ export function JobEditModal({
           return;
         }
         targetClientId = clientData.client.id;
+        setLocalClients((prev) => [
+          ...prev,
+          { id: clientData.client!.id!, name: trimmedName },
+        ]);
+        setClientId(targetClientId);
+        setCreatingClient(false);
+        setNewClientName("");
+        setNewClientContact("");
       }
 
       const payload = {
@@ -167,7 +176,7 @@ export function JobEditModal({
           <div className="space-y-1 sm:col-span-2">
             <div className="flex items-center justify-between gap-2">
               <label className="text-[12px] font-medium">Client</label>
-              {clients.length > 0 ? (
+              {localClients.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -213,7 +222,7 @@ export function JobEditModal({
                 onChange={(e) => setClientId(e.target.value)}
                 className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
               >
-                {clients.map((c) => (
+                {localClients.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>

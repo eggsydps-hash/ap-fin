@@ -335,7 +335,7 @@ export function ImportWizard() {
         <DashboardCard
           icon={<Upload className="h-4 w-4" />}
           title="Upload Excel workbook"
-          subtitle=".xlsx up to 10 MB"
+          subtitle=".xlsx up to 4 MB"
         >
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/60 px-6 py-12 text-center transition-colors hover:border-foreground/40">
             {loading ? (
