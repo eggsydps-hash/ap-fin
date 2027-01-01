@@ -106,6 +106,14 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Updated `src/lib/analytics.test.ts` and `src/lib/csv.test.ts`.
 - **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 36/36 passed, `build` OK.
 
+## 2027-01-01 — Gross & Net received display
+- Added `feeUsdMinor` and `netReceivedUsdMinor` to `ClientWithStats` (`src/lib/queries.ts`).
+- Added `feesMinor`, `kpis.netReceived`, `netReceivedMinor`, `netAmountMinor`, `netValueMinor`, and `netSharePct` to `src/lib/analytics.ts`.
+- Added a **Gross / Net** segmented toggle in the Overview filter bar (`src/components/overview-dashboard.tsx`), updating the Received KPI (always showing the alternate figure + fees underneath), Income by client bar chart, Client ranking table, Income over time line/table, and Income share donut.
+- Displayed Net received alongside Gross on `/clients` (`src/components/clients-view.tsx`) and `/clients/[id]` (`src/app/(app)/clients/[id]/page.tsx`).
+- Updated `src/lib/analytics.test.ts` and `src/lib/csv.test.ts`.
+- **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 38/38 passed, `build` OK.
+
 ---
 
 ## Status

@@ -82,6 +82,7 @@ export function OverviewDashboard({
   const pathname = usePathname();
   const [trendMode, setTrendMode] = useState<"chart" | "table">("chart");
   const [shareMode, setShareMode] = useState<"client" | "type">("client");
+  const [amountMode, setAmountMode] = useState<"gross" | "net">("gross");
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
   const [editingJob, setEditingJob] = useState<JobWithDerived | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,12 +139,17 @@ export function OverviewDashboard({
   }
 
   const currency = analytics.displayCurrency;
+  const activeReceivedKpi =
+    amountMode === "net" ? analytics.kpis.netReceived : analytics.kpis.received;
   const kpiCards = [
     {
-      label: "Received",
-      value: formatMoney(analytics.kpis.received.valueMinor, currency),
-      delta: formatDeltaBadge(analytics.kpis.received.deltaPct, false),
-      note: `By payment date · ${analytics.totalReceivedPayments} payment${analytics.totalReceivedPayments === 1 ? "" : "s"}`,
+      label: amountMode === "net" ? "Received (Net)" : "Received (Gross)",
+      value: formatMoney(activeReceivedKpi.valueMinor, currency),
+      delta: formatDeltaBadge(activeReceivedKpi.deltaPct, false),
+      note:
+        amountMode === "net"
+          ? `Gross ${formatMoney(analytics.kpis.received.valueMinor, currency)} · Fees ${formatMoney(analytics.feesMinor, currency)}`
+          : `Net ${formatMoney(analytics.kpis.netReceived.valueMinor, currency)} · Fees ${formatMoney(analytics.feesMinor, currency)}`,
     },
     {
       label: "Billed",
@@ -166,8 +172,32 @@ export function OverviewDashboard({
     },
   ];
 
-  const shareSlices =
+  const barChartData =
+    amountMode === "net"
+      ? analytics.incomeByClientTop8.map((row) => ({
+          ...row,
+          receivedMinor: row.netReceivedMinor,
+        }))
+      : analytics.incomeByClientTop8;
+
+  const lineChartData =
+    amountMode === "net"
+      ? analytics.timeSeries.map((pt) => ({
+          ...pt,
+          amountMinor: pt.netAmountMinor,
+        }))
+      : analytics.timeSeries;
+
+  const rawShareSlices =
     shareMode === "client" ? analytics.shareByClient : analytics.shareByType;
+  const shareSlices =
+    amountMode === "net"
+      ? rawShareSlices.map((s) => ({
+          ...s,
+          valueMinor: s.netValueMinor,
+          sharePct: s.netSharePct,
+        }))
+      : rawShareSlices;
 
   return (
     <div>
@@ -305,6 +335,37 @@ export function OverviewDashboard({
               </option>
             ))}
           </select>
+
+          <div
+            className="inline-flex h-8 items-center rounded-lg border border-border bg-background p-0.5 text-[12px] font-medium"
+            role="group"
+            aria-label="Received amount mode"
+          >
+            <button
+              type="button"
+              onClick={() => setAmountMode("gross")}
+              className={cn(
+                "h-full rounded-md px-2.5 transition-colors",
+                amountMode === "gross"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted hover:text-foreground",
+              )}
+            >
+              Gross
+            </button>
+            <button
+              type="button"
+              onClick={() => setAmountMode("net")}
+              className={cn(
+                "h-full rounded-md px-2.5 transition-colors",
+                amountMode === "net"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted hover:text-foreground",
+              )}
+            >
+              Net
+            </button>
+          </div>
         </div>
       </div>
 
@@ -384,7 +445,7 @@ export function OverviewDashboard({
                       <th className="py-2 pr-3 font-medium">#</th>
                       <th className="py-2 pr-3 font-medium">Client</th>
                       <th className="py-2 pr-3 text-right font-medium">
-                        Received
+                        {amountMode === "net" ? "Net received" : "Gross received"}
                       </th>
                       <th className="py-2 pr-3 text-right font-medium">
                         Share %
@@ -416,7 +477,12 @@ export function OverviewDashboard({
                           </Link>
                         </td>
                         <td className="tabular-nums py-2.5 pr-3 text-right font-medium">
-                          {formatMoney(row.receivedMinor, currency)}
+                          {formatMoney(
+                            amountMode === "net"
+                              ? row.netReceivedMinor
+                              : row.receivedMinor,
+                            currency,
+                          )}
                         </td>
                         <td className="tabular-nums py-2.5 pr-3 text-right text-muted">
                           {row.sharePct.toFixed(1)}%
@@ -490,13 +556,13 @@ export function OverviewDashboard({
               <DashboardCard
                 icon={<BarChart3 className="h-4 w-4" />}
                 title="Income by client"
-                subtitle="Top 8 clients"
+                subtitle={`Top 8 clients · ${amountMode === "net" ? "Net" : "Gross"}`}
                 tooltip="Payments received (by paid_at) grouped by client for the selected period."
                 footerLeft={`Showing data for ${analytics.rangeLabel}`}
                 footerHref="/clients"
               >
                 <ClientIncomeBarChart
-                  data={analytics.incomeByClientTop8}
+                  data={barChartData}
                   currency={currency}
                 />
               </DashboardCard>
@@ -504,7 +570,7 @@ export function OverviewDashboard({
               <DashboardCard
                 icon={<Trophy className="h-4 w-4" />}
                 title="Client ranking"
-                subtitle="Received, share %, unpaid, avg days"
+                subtitle={`${amountMode === "net" ? "Net" : "Gross"}, share %, unpaid, avg days`}
                 tooltip="Clients ranked by payments received during the selected period."
                 footerLeft={`Showing ${analytics.clientRanking.length} client(s)`}
                 footerHref="/clients"
@@ -558,7 +624,12 @@ export function OverviewDashboard({
                               </Link>
                             </td>
                             <td className="tabular-nums py-2 pr-2 text-right font-medium">
-                              {formatMoney(row.receivedMinor, currency)}
+                              {formatMoney(
+                                amountMode === "net"
+                                  ? row.netReceivedMinor
+                                  : row.receivedMinor,
+                                currency,
+                              )}
                             </td>
                             <td className="tabular-nums py-2 pr-2 text-right text-muted">
                               {row.sharePct.toFixed(1)}%
@@ -593,7 +664,7 @@ export function OverviewDashboard({
               <DashboardCard
                 icon={<TrendingUp className="h-4 w-4" />}
                 title="Income over time"
-                subtitle="By payment date"
+                subtitle={`By payment date · ${amountMode === "net" ? "Net" : "Gross"}`}
                 tooltip="Total payments received grouped by payment date (paid_at)."
                 headerRight={
                   <div className="inline-flex rounded-lg border border-border bg-surface-muted p-0.5">
@@ -630,11 +701,11 @@ export function OverviewDashboard({
               >
                 <div className="mb-3 flex flex-wrap items-baseline gap-2">
                   <p className="tabular-nums text-[22px] font-semibold tracking-tight text-foreground">
-                    {formatMoney(analytics.kpis.received.valueMinor, currency)}
+                    {formatMoney(activeReceivedKpi.valueMinor, currency)}
                   </p>
                   {(() => {
                     const badge = formatDeltaBadge(
-                      analytics.kpis.received.deltaPct,
+                      activeReceivedKpi.deltaPct,
                       false,
                     );
                     return badge ? (
@@ -652,7 +723,7 @@ export function OverviewDashboard({
 
                 {trendMode === "chart" ? (
                   <IncomeOverTimeChart
-                    data={analytics.timeSeries}
+                    data={lineChartData}
                     currency={currency}
                   />
                 ) : analytics.timeSeries.length === 0 ? (
@@ -683,7 +754,12 @@ export function OverviewDashboard({
                               {pt.paymentCount}
                             </td>
                             <td className="tabular-nums py-2 text-right font-medium">
-                              {formatMoney(pt.amountMinor, currency)}
+                              {formatMoney(
+                                amountMode === "net"
+                                  ? pt.netAmountMinor
+                                  : pt.amountMinor,
+                                currency,
+                              )}
                             </td>
                           </tr>
                         ))}

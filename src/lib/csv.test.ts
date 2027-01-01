@@ -101,6 +101,8 @@ describe("csv helpers", () => {
       unpaidVndMinor: 2_500_000,
       billedUsdMinor: 30000,
       receivedUsdMinor: 20000,
+      feeUsdMinor: 900,
+      netReceivedUsdMinor: 19100,
       unpaidUsdMinor: 10000,
       avgDaysToPay: 5,
     };

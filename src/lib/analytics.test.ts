@@ -23,6 +23,8 @@ function makeClient(id: string, name: string, color: string): ClientWithStats {
     unpaidVndMinor: 0,
     billedUsdMinor: 0,
     receivedUsdMinor: 0,
+    feeUsdMinor: 0,
+    netReceivedUsdMinor: 0,
     unpaidUsdMinor: 0,
     avgDaysToPay: null,
   };
@@ -42,6 +44,7 @@ function makeJob(params: {
   workStatus?: WorkStatus;
   payments?: Array<{
     amountMinor: number;
+    feeMinor?: number;
     paidAt: string;
     fxRateToVnd?: number;
     dateEstimated?: boolean;
@@ -54,7 +57,7 @@ function makeJob(params: {
   const paymentRows = (params.payments ?? []).map((p, idx) => ({
     id: `${params.id}-p-${idx}`,
     amountMinor: p.amountMinor,
-    feeMinor: 0,
+    feeMinor: p.feeMinor ?? 0,
     paidAt: p.paidAt,
     fxRateToVnd: p.fxRateToVnd ?? fxRateToVnd,
     method: "PayPal",
@@ -175,7 +178,14 @@ describe("computeOverviewAnalytics", () => {
       fxRateToVnd: 25000,
       jobDate: "2027-01-02",
       dueDate: "2027-01-16",
-      payments: [{ amountMinor: 10000, paidAt: "2027-01-06", fxRateToVnd: 24000 }],
+      payments: [
+        {
+          amountMinor: 10000,
+          feeMinor: 490,
+          paidAt: "2027-01-06",
+          fxRateToVnd: 24000,
+        },
+      ],
       todayIso,
     }),
     // Previous period paid USD job
@@ -237,6 +247,8 @@ describe("computeOverviewAnalytics", () => {
 
     expect(analytics.displayCurrency).toBe("USD");
     expect(analytics.kpis.received.valueMinor).toBe(10000);
+    expect(analytics.feesMinor).toBe(490);
+    expect(analytics.kpis.netReceived.valueMinor).toBe(9510);
     expect(analytics.kpis.received.previousMinor).toBe(5000);
     expect(analytics.kpis.received.deltaPct).toBe(100);
     expect(analytics.kpis.billed.valueMinor).toBe(10000);
@@ -245,9 +257,11 @@ describe("computeOverviewAnalytics", () => {
     expect(analytics.kpis.outstanding.valueMinor).toBe(0);
     expect(analytics.kpis.overdue.valueMinor).toBe(0);
     expect(analytics.clientRanking[0]?.name).toBe("Alpha");
+    expect(analytics.clientRanking[0]?.netReceivedMinor).toBe(9510);
     expect(analytics.clientRanking[0]?.avgDaysToPay).toBe(4);
     expect(analytics.timeSeries).toHaveLength(1);
     expect(analytics.timeSeries[0]?.bucket).toBe("2027-01-06");
+    expect(analytics.timeSeries[0]?.netAmountMinor).toBe(9510);
   });
 
   it("filters to USD only when currency=USD", () => {

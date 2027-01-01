@@ -244,8 +244,15 @@ export function ClientsView({
                       <td className="tabular-nums py-2.5 pr-3 text-right">
                         {c.jobCount}
                       </td>
-                      <td className="tabular-nums py-2.5 pr-3 text-right font-medium">
-                        {formatMoney(receivedMinor, "USD")}
+                      <td className="tabular-nums py-2.5 pr-3 text-right">
+                        <p className="font-medium text-foreground">
+                          {formatMoney(receivedMinor, "USD")}
+                        </p>
+                        {c.feeUsdMinor > 0 ? (
+                          <p className="text-[11px] text-muted">
+                            Net {formatMoney(c.netReceivedUsdMinor, "USD")}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="tabular-nums py-2.5 pr-3 text-right">
                         <span

@@ -68,6 +68,8 @@ export interface ClientWithStats {
   unpaidVndMinor: number;
   billedUsdMinor: number;
   receivedUsdMinor: number;
+  feeUsdMinor: number;
+  netReceivedUsdMinor: number;
   unpaidUsdMinor: number;
   avgDaysToPay: number | null;
 }
@@ -204,6 +206,7 @@ export async function getClientsWithStats(): Promise<{
       unpaidVndMinor: number;
       billedUsdMinor: number;
       receivedUsdMinor: number;
+      feeUsdMinor: number;
       unpaidUsdMinor: number;
       payDays: number[];
     }
@@ -217,6 +220,7 @@ export async function getClientsWithStats(): Promise<{
       unpaidVndMinor: 0,
       billedUsdMinor: 0,
       receivedUsdMinor: 0,
+      feeUsdMinor: 0,
       unpaidUsdMinor: 0,
       payDays: [],
     };
@@ -247,6 +251,7 @@ export async function getClientsWithStats(): Promise<{
       );
       if (job.currency === "USD") {
         entry.receivedUsdMinor += p.amountMinor;
+        entry.feeUsdMinor += p.feeMinor;
       }
       if (!p.dateEstimated) {
         const days = diffDays(job.jobDate, p.paidAt);
@@ -279,6 +284,8 @@ export async function getClientsWithStats(): Promise<{
       unpaidVndMinor: s?.unpaidVndMinor ?? 0,
       billedUsdMinor: s?.billedUsdMinor ?? 0,
       receivedUsdMinor: s?.receivedUsdMinor ?? 0,
+      feeUsdMinor: s?.feeUsdMinor ?? 0,
+      netReceivedUsdMinor: (s?.receivedUsdMinor ?? 0) - (s?.feeUsdMinor ?? 0),
       unpaidUsdMinor: s?.unpaidUsdMinor ?? 0,
       avgDaysToPay,
     };

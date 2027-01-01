@@ -230,6 +230,8 @@ export interface ClientRankingRow {
   name: string;
   color: string;
   receivedMinor: number;
+  feeMinor: number;
+  netReceivedMinor: number;
   sharePct: number;
   unpaidMinor: number;
   avgDaysToPay: number | null;
@@ -240,6 +242,8 @@ export interface TimeSeriesPoint {
   bucket: string;
   label: string;
   amountMinor: number;
+  feeMinor: number;
+  netAmountMinor: number;
   paymentCount: number;
 }
 
@@ -248,14 +252,18 @@ export interface ShareSlice {
   color: string;
   valueMinor: number;
   sharePct: number;
+  netValueMinor: number;
+  netSharePct: number;
 }
 
 export interface OverviewAnalytics {
   displayCurrency: Currency;
   rangeLabel: string;
   previousRangeLabel: string | null;
+  feesMinor: number;
   kpis: {
     received: KpiMetric;
+    netReceived: KpiMetric;
     billed: KpiMetric;
     outstanding: KpiMetric;
     overdue: KpiMetric;
@@ -302,6 +310,8 @@ export function computeOverviewAnalytics(params: {
 
   let receivedMinor = 0;
   let prevReceivedMinor = previousPeriod ? 0 : null;
+  let feesMinor = 0;
+  let prevFeesMinor = previousPeriod ? 0 : null;
   let totalReceivedPayments = 0;
 
   let billedMinor = 0;
@@ -321,6 +331,7 @@ export function computeOverviewAnalytics(params: {
       name: string;
       color: string;
       receivedMinor: number;
+      feeMinor: number;
       unpaidMinor: number;
       payDays: number[];
       paymentCount: number;
@@ -336,6 +347,7 @@ export function computeOverviewAnalytics(params: {
       name: meta?.name ?? job.clientName,
       color: meta?.color ?? job.clientColor,
       receivedMinor: 0,
+      feeMinor: 0,
       unpaidMinor: 0,
       payDays: [] as number[],
       paymentCount: 0,
@@ -346,9 +358,9 @@ export function computeOverviewAnalytics(params: {
 
   const timeBuckets = new Map<
     string,
-    { amountMinor: number; paymentCount: number }
+    { amountMinor: number; feeMinor: number; paymentCount: number }
   >();
-  const typeAgg = new Map<string, number>();
+  const typeAgg = new Map<string, { gross: number; fee: number }>();
 
   for (const job of filteredJobs) {
     const cAgg = getClientAgg(job);
@@ -405,9 +417,11 @@ export function computeOverviewAnalytics(params: {
 
       if (isInRange(p.paidAt, filters.fromIso, filters.toIso)) {
         receivedMinor += displayAmount;
+        feesMinor += p.feeMinor;
         totalReceivedPayments += 1;
 
         cAgg.receivedMinor += displayAmount;
+        cAgg.feeMinor += p.feeMinor;
         cAgg.paymentCount += 1;
         if (!p.dateEstimated) {
           const days = diffDays(job.jobDate, p.paidAt);
@@ -422,22 +436,35 @@ export function computeOverviewAnalytics(params: {
               : p.paidAt;
         const bucket = timeBuckets.get(bucketKey) ?? {
           amountMinor: 0,
+          feeMinor: 0,
           paymentCount: 0,
         };
         bucket.amountMinor += displayAmount;
+        bucket.feeMinor += p.feeMinor;
         bucket.paymentCount += 1;
         timeBuckets.set(bucketKey, bucket);
 
-        typeAgg.set(job.type, (typeAgg.get(job.type) ?? 0) + displayAmount);
+        const tEntry = typeAgg.get(job.type) ?? { gross: 0, fee: 0 };
+        tEntry.gross += displayAmount;
+        tEntry.fee += p.feeMinor;
+        typeAgg.set(job.type, tEntry);
       } else if (
         previousPeriod &&
         isInRange(p.paidAt, previousPeriod.prevFrom, previousPeriod.prevTo) &&
-        prevReceivedMinor !== null
+        prevReceivedMinor !== null &&
+        prevFeesMinor !== null
       ) {
         prevReceivedMinor += displayAmount;
+        prevFeesMinor += p.feeMinor;
       }
     }
   }
+
+  const netReceivedMinor = receivedMinor - feesMinor;
+  const prevNetReceivedMinor =
+    prevReceivedMinor !== null && prevFeesMinor !== null
+      ? prevReceivedMinor - prevFeesMinor
+      : null;
 
   const clientRanking: ClientRankingRow[] = Array.from(clientAgg.values())
     .filter((c) => c.receivedMinor > 0 || c.unpaidMinor > 0)
@@ -446,6 +473,8 @@ export function computeOverviewAnalytics(params: {
       name: c.name,
       color: c.color,
       receivedMinor: c.receivedMinor,
+      feeMinor: c.feeMinor,
+      netReceivedMinor: c.receivedMinor - c.feeMinor,
       sharePct:
         receivedMinor > 0
           ? Math.round((c.receivedMinor / receivedMinor) * 1000) / 10
@@ -476,6 +505,8 @@ export function computeOverviewAnalytics(params: {
       bucket,
       label: formatBucketLabel(bucket, filters.granularity),
       amountMinor: stats.amountMinor,
+      feeMinor: stats.feeMinor,
+      netAmountMinor: stats.amountMinor - stats.feeMinor,
       paymentCount: stats.paymentCount,
     }));
 
@@ -489,6 +520,11 @@ export function computeOverviewAnalytics(params: {
         color: c.color,
         valueMinor: c.receivedMinor,
         sharePct: c.sharePct,
+        netValueMinor: c.netReceivedMinor,
+        netSharePct:
+          netReceivedMinor > 0
+            ? Math.round((c.netReceivedMinor / netReceivedMinor) * 1000) / 10
+            : 0,
       });
     }
   } else {
@@ -496,12 +532,20 @@ export function computeOverviewAnalytics(params: {
     const restMinor = positiveClients
       .slice(7)
       .reduce((sum, c) => sum + c.receivedMinor, 0);
+    const restNetMinor = positiveClients
+      .slice(7)
+      .reduce((sum, c) => sum + c.netReceivedMinor, 0);
     for (const c of top7) {
       shareByClient.push({
         name: c.name,
         color: c.color,
         valueMinor: c.receivedMinor,
         sharePct: c.sharePct,
+        netValueMinor: c.netReceivedMinor,
+        netSharePct:
+          netReceivedMinor > 0
+            ? Math.round((c.netReceivedMinor / netReceivedMinor) * 1000) / 10
+            : 0,
       });
     }
     shareByClient.push({
@@ -512,20 +556,35 @@ export function computeOverviewAnalytics(params: {
         receivedMinor > 0
           ? Math.round((restMinor / receivedMinor) * 1000) / 10
           : 0,
+      netValueMinor: restNetMinor,
+      netSharePct:
+        netReceivedMinor > 0
+          ? Math.round((restNetMinor / netReceivedMinor) * 1000) / 10
+          : 0,
     });
   }
 
   // Income share by job type
   const shareByType: ShareSlice[] = Array.from(typeAgg.entries())
-    .filter(([, val]) => val > 0)
-    .sort(([, a], [, b]) => b - a)
-    .map(([typeName, val], idx) => ({
-      name: typeName,
-      color: CHART_COLORS[idx % CHART_COLORS.length] ?? "#000000",
-      valueMinor: val,
-      sharePct:
-        receivedMinor > 0 ? Math.round((val / receivedMinor) * 1000) / 10 : 0,
-    }));
+    .filter(([, val]) => val.gross > 0)
+    .sort(([, a], [, b]) => b.gross - a.gross)
+    .map(([typeName, val], idx) => {
+      const netVal = val.gross - val.fee;
+      return {
+        name: typeName,
+        color: CHART_COLORS[idx % CHART_COLORS.length] ?? "#000000",
+        valueMinor: val.gross,
+        sharePct:
+          receivedMinor > 0
+            ? Math.round((val.gross / receivedMinor) * 1000) / 10
+            : 0,
+        netValueMinor: netVal,
+        netSharePct:
+          netReceivedMinor > 0
+            ? Math.round((netVal / netReceivedMinor) * 1000) / 10
+            : 0,
+      };
+    });
 
   // Overdue jobs (reusing unpaid summary ordering)
   const unpaidSummary = computeUnpaidSummary(filteredJobs);
@@ -543,11 +602,17 @@ export function computeOverviewAnalytics(params: {
     displayCurrency,
     rangeLabel,
     previousRangeLabel,
+    feesMinor,
     kpis: {
       received: {
         valueMinor: receivedMinor,
         previousMinor: prevReceivedMinor,
         deltaPct: computeDeltaPct(receivedMinor, prevReceivedMinor),
+      },
+      netReceived: {
+        valueMinor: netReceivedMinor,
+        previousMinor: prevNetReceivedMinor,
+        deltaPct: computeDeltaPct(netReceivedMinor, prevNetReceivedMinor),
       },
       billed: {
         valueMinor: billedMinor,

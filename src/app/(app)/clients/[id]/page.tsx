@@ -70,9 +70,13 @@ export default async function ClientDetailPage({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-border p-4">
-          <p className="text-[12px] text-muted">Total received</p>
+          <p className="text-[12px] text-muted">Total received (Gross)</p>
           <p className="tabular-nums mt-1 text-[22px] font-semibold">
             {formatMoney(receivedMinor, "USD")}
+          </p>
+          <p className="tabular-nums mt-1 text-[12px] text-muted">
+            Net {formatMoney(client.netReceivedUsdMinor, "USD")} · Fees{" "}
+            {formatMoney(client.feeUsdMinor, "USD")}
           </p>
         </div>
         <div className="rounded-2xl border border-border p-4">
