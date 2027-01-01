@@ -27,13 +27,23 @@ Private, single-user Next.js dashboard for tracking freelance income, unpaid/ove
    npm run dev
    ```
 
+## Features
+
+- **Overview (`/`)**: URL-synced tabs (`Income`, `Unpaid`, `Clients`) and filters (date range preset or custom range, day/week/month granularity, client, job type, currency). KPIs with previous-period deltas, Recharts visualizations (Income by client bar chart, Income over time line/table toggle, Income share donut by client or type), client ranking table, and overdue jobs quick list.
+- **Unpaid (`/unpaid`)**: Oldest-first outstanding queue with clickable aging buckets (`Not due yet`, `1–30`, `31–60`, `60+` days late), 1-click **Mark paid**, partial payment modal, and mobile stacked cards.
+- **Jobs (`/jobs`) & Clients (`/clients`, `/clients/[id]`)**: Full CRUD with derived payment status, partial/full payment recording, and saved record-level FX rates.
+- **Import (`/import`)**: 4-step Excel `.xlsx` import wizard with English/Vietnamese header auto-suggest, PayPal sheet matching, duplicate prevention, and batch undo.
+- **Export (`/api/export/csv`)**: Session-protected UTF-8 CSV exports for `jobs`, `payments`, and `clients` (accessible from the top bar and `/settings`), with integer minor units and formula-injection escaping.
+- **Quick search (`⌘K` / `Ctrl+K`)**: Global command modal for jumping to pages, clients, and jobs.
+
 ## Scripts
 
-- `npm run dev` — start Next.js dev server
-- `npm run build` — production build
-- `npm run lint` — run ESLint
-- `npm run typecheck` — run TypeScript strict check
-- `npm test` — run Vitest unit tests
-- `npm run db:generate` — generate Drizzle SQL migrations
-- `npm run db:migrate` — apply migrations using `DATABASE_URL_UNPOOLED`
-- `npm run hash-password` — generate `APP_PASSWORD_HASH` and `SESSION_SECRET`
+- `bun run dev` — start Next.js dev server
+- `bun run build` — production build
+- `bun run lint` — run ESLint
+- `bun run typecheck` — run TypeScript strict check
+- `bun run test` — run Vitest unit tests
+- `bun run test:e2e` — run Playwright smoke tests (set `PLAYWRIGHT_BASE_URL` and optionally `TEST_APP_PASSWORD`)
+- `bun run db:generate` — generate Drizzle SQL migrations
+- `bun run db:migrate` — apply migrations using `DATABASE_URL_UNPOOLED`
+- `bun run hash-password` — generate `APP_PASSWORD_HASH` and `SESSION_SECRET`

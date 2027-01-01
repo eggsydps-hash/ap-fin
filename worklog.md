@@ -54,7 +54,36 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Added unit tests (`src/lib/validation.test.ts`).
 - **Verification:** `typecheck` OK, `lint` OK, `test` 22/22 passed, `build` OK.
 
+## 2027-01-01 — Phase 4: Unpaid page & aging buckets
+- Added `src/lib/unpaid.ts` with `AGING_BUCKET_META` (`not_due`, `1_30`, `31_60`, `60_plus`) and `computeUnpaidSummary` (filters active unpaid jobs, sorts oldest due date first, totals integer minor units in both VND and USD using saved `fxRateToVnd`).
+- Built `src/components/unpaid-view.tsx` and updated `src/app/(app)/unpaid/page.tsx`:
+  - 4 clickable aging bucket cards (overdue amounts highlighted in red), client & currency filters.
+  - Desktop table + touch-friendly stacked mobile cards (`< md`).
+  - 1-click **Mark paid** button (`POST /api/payments`) and **Add partial payment** modal pre-filled with remaining balance.
+- Added boundary tests in `src/lib/unpaid.test.ts` (Asia/Ho_Chi_Minh date boundary, 1d/30d/31d/60d/61d aging, partial payments, cancelled exclusion, multi-currency FX).
+
+## 2027-01-01 — Phase 5: Overview dashboard, URL filters, Recharts, and ⌘K search
+- Installed `recharts@3.11.3` and `react-is@19.3.1` (using data-item `fill` instead of deprecated `Cell`).
+- Built `src/lib/analytics.ts`: Zod-validated URL filter parsing (`tab`, `range`, `from`, `to`, `granularity`, `client`, `type`, `currency`), previous-period span computation, KPI metrics (`Received`, `Billed`, `Outstanding`, `Overdue`) with deltas, top-8 client income, client ranking, day/week/month time series, share by client/type, and overdue queue.
+- Added `src/components/overview-charts.tsx` (`ClientIncomeBarChart`, `IncomeOverTimeChart`, `IncomeShareDonut` with custom tabular tooltips).
+- Built `src/components/overview-dashboard.tsx` and wired `src/app/(app)/page.tsx` (`await searchParams`): URL-synced tabs & filters, color-meaning deltas (rise in unpaid/overdue is red), line/table toggle, client/type donut toggle, and overdue jobs quick list with 1-click **Mark paid**.
+- Upgraded `src/components/app-shell.tsx` with interactive `⌘K` / `Ctrl+K` quick-search modal (lazy fetches jobs & clients) and top-bar CSV Export download link.
+- Added `src/lib/analytics.test.ts`.
+
+## 2027-01-01 — Phase 6: CSV export, loading/error states, mobile pass, E2E smoke tests, docs
+- Installed `@playwright/test@1.66.1` (devDependency) and added `test:e2e` script to `package.json`.
+- Built `src/lib/csv.ts` (RFC 4180 escaping + spreadsheet formula-injection neutralization) and `GET /api/export/csv?dataset=jobs|payments|clients` (`src/app/api/export/csv/route.ts`, session-protected).
+- Added CSV export cards to `src/app/(app)/settings/page.tsx`.
+- Added `src/app/(app)/loading.tsx` skeleton and `src/app/(app)/error.tsx` error boundary.
+- Refined mobile filter wrapping on `src/components/jobs-view.tsx`.
+- Added `playwright.config.ts` and `tests/smoke.spec.ts` (health check, 401 checks on protected APIs, `/login` redirect, and optional authenticated route walkthrough via `TEST_APP_PASSWORD`).
+- Updated `README.md` with feature overview and scripts.
+- Added `src/lib/csv.test.ts`.
+- **Verification:** `typecheck` OK (0 errors), `lint` OK (0 errors, 0 warnings), `test` 35/35 passed (8 suites), `build` OK (compiled in 1.39s).
+
 ---
 
-## Next steps
-- Proceed to **Phase 4: Unpaid page** (aging buckets, oldest-first queue, one-click Mark paid & partial payment).
+## Next steps (manual owner verification on Vercel + Neon)
+- Run `bun run db:migrate` against your Neon database (if not already applied), commit/push changes to deploy on Vercel.
+- Run `bun run test:e2e` with `PLAYWRIGHT_BASE_URL` (and optionally `TEST_APP_PASSWORD`) against the deployed preview/production URL.
+- Import `data/income.xlsx` at `/import` and spot-check Overview totals against a SQL check and Excel `Dash data`.
