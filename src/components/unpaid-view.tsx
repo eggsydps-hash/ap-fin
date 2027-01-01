@@ -9,9 +9,11 @@ import {
   ClockAlert,
   CreditCard,
   Loader2,
+  Pencil,
   X,
 } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
+import { JobEditModal } from "@/components/job-edit-modal";
 import { getTodayIsoDate } from "@/lib/dates";
 import { formatMoney, parseMoneyToMinorUnits } from "@/lib/money";
 import type { JobWithDerived } from "@/lib/queries";
@@ -24,6 +26,8 @@ interface UnpaidViewProps {
   dbConfigured: boolean;
   hideHeader?: boolean;
   initialClientId?: string;
+  clients?: Array<{ id: string; name: string }>;
+  defaultUsdRate?: number;
 }
 
 interface PartialModalState {
@@ -49,6 +53,8 @@ export function UnpaidView({
   dbConfigured,
   hideHeader = false,
   initialClientId = "all",
+  clients,
+  defaultUsdRate = 25000,
 }: UnpaidViewProps) {
   const router = useRouter();
   const [selectedBucket, setSelectedBucket] = useState<"all" | AgingBucket>(
@@ -56,11 +62,23 @@ export function UnpaidView({
   );
   const [clientFilter, setClientFilter] = useState(initialClientId);
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
+  const [editingJob, setEditingJob] = useState<JobWithDerived | null>(null);
   const [partialModal, setPartialModal] = useState<PartialModalState | null>(
     null,
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const editClients = useMemo(() => {
+    if (clients && clients.length > 0) return clients;
+    const map = new Map<string, string>();
+    for (const j of initialJobs) {
+      map.set(j.clientId, j.clientName);
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [clients, initialJobs]);
 
   const clientOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -424,6 +442,15 @@ export function UnpaidView({
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
+                              onClick={() => setEditingJob(job)}
+                              disabled={isBusy}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-muted disabled:opacity-50"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-muted" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => openPartialModal(job)}
                               disabled={isBusy}
                               className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-muted disabled:opacity-50"
@@ -508,14 +535,23 @@ export function UnpaidView({
                       </p>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-2">
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingJob(job)}
+                        disabled={isBusy}
+                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-[13px] font-medium text-foreground disabled:opacity-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-muted" />
+                        Edit
+                      </button>
                       <button
                         type="button"
                         onClick={() => openPartialModal(job)}
                         disabled={isBusy}
                         className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-[13px] font-medium text-foreground disabled:opacity-50"
                       >
-                        Add partial payment
+                        Partial
                       </button>
                       <button
                         type="button"
@@ -536,6 +572,18 @@ export function UnpaidView({
           </>
         )}
       </DashboardCard>
+
+      {/* Edit Job modal */}
+      {editingJob ? (
+        <JobEditModal
+          key={editingJob.id}
+          job={editingJob}
+          clients={editClients}
+          defaultUsdRate={defaultUsdRate}
+          onClose={() => setEditingJob(null)}
+          onSaved={() => router.refresh()}
+        />
+      ) : null}
 
       {/* Partial payment modal */}
       {partialModal ? (

@@ -10,12 +10,14 @@ import {
   ClockAlert,
   LineChart as LineChartIcon,
   Loader2,
+  Pencil,
   PieChart as PieChartIcon,
   Table as TableIcon,
   TrendingUp,
   Trophy,
 } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
+import { JobEditModal } from "@/components/job-edit-modal";
 import {
   ClientIncomeBarChart,
   IncomeOverTimeChart,
@@ -81,6 +83,7 @@ export function OverviewDashboard({
   const [trendMode, setTrendMode] = useState<"chart" | "table">("chart");
   const [shareMode, setShareMode] = useState<"client" | "type">("client");
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
+  const [editingJob, setEditingJob] = useState<JobWithDerived | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function updateQuery(patch: Record<string, string | null>) {
@@ -356,6 +359,7 @@ export function OverviewDashboard({
             dbConfigured={dbConfigured}
             hideHeader
             initialClientId={filters.clientId}
+            clients={allClients.map((c) => ({ id: c.id, name: c.name }))}
           />
         ) : null}
 
@@ -777,13 +781,22 @@ export function OverviewDashboard({
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 sm:justify-end">
+                        <div className="flex items-center justify-between gap-2 sm:justify-end">
                           <span className="tabular-nums text-[14px] font-semibold text-foreground">
                             {formatMoney(
                               job.derived.outstandingMinor,
                               job.currency,
                             )}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => setEditingJob(job)}
+                            disabled={isBusy}
+                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-muted disabled:opacity-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5 text-muted" />
+                            Edit
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleMarkPaid(job)}
@@ -805,6 +818,16 @@ export function OverviewDashboard({
           </>
         ) : null}
       </div>
+
+      {editingJob ? (
+        <JobEditModal
+          key={editingJob.id}
+          job={editingJob}
+          clients={allClients.map((c) => ({ id: c.id, name: c.name }))}
+          onClose={() => setEditingJob(null)}
+          onSaved={() => router.refresh()}
+        />
+      ) : null}
     </div>
   );
 }

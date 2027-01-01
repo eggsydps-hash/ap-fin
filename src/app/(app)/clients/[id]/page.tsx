@@ -2,9 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Briefcase } from "lucide-react";
 import { ClientDetailActions } from "@/components/client-detail-actions";
+import { ClientJobsTable } from "@/components/client-jobs-table";
 import { DashboardCard } from "@/components/dashboard-card";
 import { formatMoney } from "@/lib/money";
-import { getClientsWithStats, getJobsWithBalances } from "@/lib/queries";
+import {
+  getClientsWithStats,
+  getJobsWithBalances,
+  getWorkspaceSettings,
+} from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +22,10 @@ export default async function ClientDetailPage({
   params,
 }: ClientDetailPageProps) {
   const { id } = await params;
-  const [clientsData, jobsData] = await Promise.all([
+  const [clientsData, jobsData, workspaceSettings] = await Promise.all([
     getClientsWithStats(),
     getJobsWithBalances(),
+    getWorkspaceSettings(),
   ]);
 
   const client = clientsData.clients.find((c) => c.id === id);
@@ -101,61 +107,11 @@ export default async function ClientDetailPage({
         footerHref="/jobs"
         footerLabel="Manage all jobs"
       >
-        {clientJobs.length === 0 ? (
-          <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/60 text-[13px] text-muted">
-            No jobs recorded for this client yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-border text-[12px] text-muted">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">Date</th>
-                  <th className="py-2 pr-3 font-medium">Project</th>
-                  <th className="py-2 pr-3 font-medium">Type</th>
-                  <th className="py-2 pr-3 text-right font-medium">Amount</th>
-                  <th className="py-2 pr-3 text-right font-medium">Paid</th>
-                  <th className="py-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {clientJobs.map((job) => (
-                  <tr key={job.id}>
-                    <td className="tabular-nums py-2.5 pr-3 text-[12px] text-muted">
-                      {job.jobDate}
-                    </td>
-                    <td className="py-2.5 pr-3 font-medium">{job.title}</td>
-                    <td className="py-2.5 pr-3 text-[12px] text-muted">
-                      {job.type}
-                    </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right font-medium">
-                      {formatMoney(job.amountMinor, job.currency)}
-                    </td>
-                    <td className="tabular-nums py-2.5 pr-3 text-right text-muted">
-                      {formatMoney(job.paidMinor, job.currency)}
-                    </td>
-                    <td className="py-2.5">
-                      <span
-                        className={cn(
-                          "rounded-md px-2 py-0.5 text-[11px] font-medium",
-                          job.derived.status === "paid"
-                            ? "bg-positive/10 text-positive"
-                            : job.derived.isOverdue
-                              ? "bg-negative/10 text-negative"
-                              : "bg-surface-muted text-muted",
-                        )}
-                      >
-                        {job.derived.isOverdue
-                          ? `${job.derived.daysOverdue}d late`
-                          : job.derived.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ClientJobsTable
+          jobs={clientJobs}
+          clients={clientsData.clients.map((c) => ({ id: c.id, name: c.name }))}
+          defaultUsdRate={workspaceSettings.defaultUsdRate}
+        />
       </DashboardCard>
     </div>
   );

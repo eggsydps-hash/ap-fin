@@ -94,6 +94,37 @@ export const createPaymentSchema = z.object({
   note: optionalTrimmed(1000),
 });
 
+export const updatePaymentSchema = z.object({
+  amountMinor: z
+    .number()
+    .int("Amount must be integer minor units")
+    .positive("Payment amount must be greater than zero")
+    .max(100_000_000_000)
+    .optional(),
+  feeMinor: z
+    .number()
+    .int("Fee must be integer minor units")
+    .min(0, "Fee cannot be negative")
+    .max(100_000_000_000)
+    .optional(),
+  paidAt: z
+    .string()
+    .regex(isoDateRegex, "Invalid payment date (YYYY-MM-DD)")
+    .optional(),
+  method: optionalTrimmed(100),
+  reference: optionalTrimmed(200),
+  note: optionalTrimmed(1000),
+});
+
+export const mergeClientsSchema = z
+  .object({
+    sourceClientId: z.string().uuid("Select the duplicate client to merge"),
+    targetClientId: z.string().uuid("Select the client to keep"),
+  })
+  .refine((d) => d.sourceClientId !== d.targetClientId, {
+    message: "Source and target clients must be different.",
+  });
+
 export const updateSettingsSchema = z.object({
   workspaceName: z.string().trim().min(1).max(100).optional(),
   baseCurrency: z.enum(CURRENCIES).optional(),

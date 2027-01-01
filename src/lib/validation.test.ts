@@ -3,6 +3,8 @@ import {
   createClientSchema,
   createJobSchema,
   createPaymentSchema,
+  mergeClientsSchema,
+  updatePaymentSchema,
 } from "./validation";
 
 describe("validation schemas", () => {
@@ -58,5 +60,37 @@ describe("validation schemas", () => {
       method: "PayPal",
     });
     expect(partial.success).toBe(true);
+  });
+
+  it("validates updatePaymentSchema and rejects float amounts", () => {
+    const bad = updatePaymentSchema.safeParse({ amountMinor: 12.34 });
+    expect(bad.success).toBe(false);
+
+    const good = updatePaymentSchema.safeParse({
+      amountMinor: 5000,
+      feeMinor: 250,
+      paidAt: "2027-01-05",
+      method: "PayPal",
+      reference: "TXN-123",
+      note: "Updated fee",
+    });
+    expect(good.success).toBe(true);
+
+    const partial = updatePaymentSchema.safeParse({ feeMinor: 0 });
+    expect(partial.success).toBe(true);
+  });
+
+  it("validates mergeClientsSchema and rejects identical client IDs", () => {
+    const same = mergeClientsSchema.safeParse({
+      sourceClientId: "550e8400-e29b-41d4-a716-446655440000",
+      targetClientId: "550e8400-e29b-41d4-a716-446655440000",
+    });
+    expect(same.success).toBe(false);
+
+    const distinct = mergeClientsSchema.safeParse({
+      sourceClientId: "550e8400-e29b-41d4-a716-446655440000",
+      targetClientId: "660e8400-e29b-41d4-a716-446655440001",
+    });
+    expect(distinct.success).toBe(true);
   });
 });

@@ -15,13 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
-import {
-  JOB_TYPES,
-  WORK_STATUSES,
-  type Currency,
-  type JobType,
-  type WorkStatus,
-} from "@/db/schema";
+import { JobEditModal } from "@/components/job-edit-modal";
+import type { Currency } from "@/db/schema";
 import { getTodayIsoDate } from "@/lib/dates";
 import { formatMoney, parseMoneyToMinorUnits } from "@/lib/money";
 import type { ClientWithStats, JobWithDerived } from "@/lib/queries";
@@ -35,23 +30,9 @@ interface JobsViewProps {
   autoOpenAdd?: boolean;
 }
 
-interface JobFormState {
-  id?: string;
-  clientId: string;
-  code: string;
-  title: string;
-  type: JobType;
-  amount: string;
-  currency: Currency;
-  fxRateToVnd: string;
-  jobDate: string;
-  dueDate: string;
-  workStatus: WorkStatus;
-  notes: string;
-}
-
 interface PaymentFormState {
   job: JobWithDerived;
+  editingPaymentId: string | null;
   amount: string;
   fee: string;
   paidAt: string;
@@ -81,22 +62,10 @@ export function JobsView({
   const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "due_asc">(
     "date_desc",
   );
-  const [jobModal, setJobModal] = useState<JobFormState | null>(() => {
-    if (!autoOpenAdd || !dbConfigured || clients.length === 0) return null;
-    return {
-      clientId: clients[0]?.id ?? "",
-      code: "",
-      title: "",
-      type: "Custom",
-      amount: "",
-      currency: "USD",
-      fxRateToVnd: String(defaultUsdRate),
-      jobDate: getTodayIsoDate(),
-      dueDate: "",
-      workStatus: "in_progress",
-      notes: "",
-    };
-  });
+  const [jobModalOpen, setJobModalOpen] = useState(
+    () => autoOpenAdd && dbConfigured && clients.length > 0,
+  );
+  const [editingJob, setEditingJob] = useState<JobWithDerived | null>(null);
   const [paymentModal, setPaymentModal] = useState<PaymentFormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,37 +103,14 @@ export function JobsView({
 
   function openAddJob() {
     setError(null);
-    setJobModal({
-      clientId: clients[0]?.id ?? "",
-      code: "",
-      title: "",
-      type: "Custom",
-      amount: "",
-      currency: "USD",
-      fxRateToVnd: String(defaultUsdRate),
-      jobDate: getTodayIsoDate(),
-      dueDate: "",
-      workStatus: "in_progress",
-      notes: "",
-    });
+    setEditingJob(null);
+    setJobModalOpen(true);
   }
 
   function openEditJob(job: JobWithDerived) {
     setError(null);
-    setJobModal({
-      id: job.id,
-      clientId: job.clientId,
-      code: job.code ?? "",
-      title: job.title,
-      type: job.type,
-      amount: minorToInputString(job.amountMinor, job.currency),
-      currency: job.currency,
-      fxRateToVnd: String(job.fxRateToVnd),
-      jobDate: job.jobDate,
-      dueDate: job.dueDate ?? "",
-      workStatus: job.workStatus,
-      notes: job.notes ?? "",
-    });
+    setEditingJob(job);
+    setJobModalOpen(true);
   }
 
   function openPaymentModal(job: JobWithDerived) {
@@ -172,6 +118,7 @@ export function JobsView({
     const remaining = job.derived.outstandingMinor;
     setPaymentModal({
       job,
+      editingPaymentId: null,
       amount: remaining > 0 ? minorToInputString(remaining, job.currency) : "",
       fee: "0",
       paidAt: getTodayIsoDate(),
@@ -181,51 +128,37 @@ export function JobsView({
     });
   }
 
-  async function handleSaveJob(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!jobModal) return;
+  function startEditPayment(payment: JobWithDerived["payments"][number]) {
+    if (!paymentModal) return;
     setError(null);
+    setPaymentModal({
+      ...paymentModal,
+      editingPaymentId: payment.id,
+      amount: minorToInputString(payment.amountMinor, paymentModal.job.currency),
+      fee: minorToInputString(payment.feeMinor, paymentModal.job.currency),
+      paidAt: payment.paidAt,
+      method: payment.method ?? "",
+      reference: payment.reference ?? "",
+      note: payment.note ?? "",
+    });
+  }
 
-    const amountMinor = parseMoneyToMinorUnits(jobModal.amount, "USD");
-    if (amountMinor === null || amountMinor < 0) {
-      setError("Enter a valid non-negative amount.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const payload = {
-        clientId: jobModal.clientId,
-        code: jobModal.code || null,
-        title: jobModal.title,
-        type: jobModal.type,
-        amountMinor,
-        currency: "USD" as const,
-        fxRateToVnd: defaultUsdRate,
-        jobDate: jobModal.jobDate,
-        dueDate: jobModal.dueDate || null,
-        workStatus: jobModal.workStatus,
-        notes: jobModal.notes || null,
-      };
-
-      const res = await fetch(
-        jobModal.id ? `/api/jobs/${jobModal.id}` : "/api/jobs",
-        {
-          method: jobModal.id ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setError(data.error ?? "Failed to save job.");
-        return;
-      }
-      setJobModal(null);
-      router.refresh();
-    } finally {
-      setSaving(false);
-    }
+  function cancelEditPayment() {
+    if (!paymentModal) return;
+    const remaining = paymentModal.job.derived.outstandingMinor;
+    setPaymentModal({
+      ...paymentModal,
+      editingPaymentId: null,
+      amount:
+        remaining > 0
+          ? minorToInputString(remaining, paymentModal.job.currency)
+          : "",
+      fee: "0",
+      paidAt: getTodayIsoDate(),
+      method: "PayPal",
+      reference: "",
+      note: "",
+    });
   }
 
   async function handleDeleteJob(job: JobWithDerived) {
@@ -260,22 +193,40 @@ export function JobsView({
 
     setSaving(true);
     try {
-      const res = await fetch("/api/payments", {
-        method: "POST",
+      const isEditing = Boolean(paymentModal.editingPaymentId);
+      const url = isEditing
+        ? `/api/payments/${paymentModal.editingPaymentId}`
+        : "/api/payments";
+      const res = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jobId: paymentModal.job.id,
-          amountMinor,
-          feeMinor,
-          paidAt: paymentModal.paidAt,
-          method: paymentModal.method || null,
-          reference: paymentModal.reference || null,
-          note: paymentModal.note || null,
-        }),
+        body: JSON.stringify(
+          isEditing
+            ? {
+                amountMinor,
+                feeMinor,
+                paidAt: paymentModal.paidAt,
+                method: paymentModal.method || null,
+                reference: paymentModal.reference || null,
+                note: paymentModal.note || null,
+              }
+            : {
+                jobId: paymentModal.job.id,
+                amountMinor,
+                feeMinor,
+                paidAt: paymentModal.paidAt,
+                method: paymentModal.method || null,
+                reference: paymentModal.reference || null,
+                note: paymentModal.note || null,
+              },
+        ),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Failed to record payment.");
+        setError(
+          data.error ??
+            (isEditing ? "Failed to update payment." : "Failed to record payment."),
+        );
         return;
       }
       setPaymentModal(null);
@@ -435,9 +386,13 @@ export function JobsView({
                       </Link>
                     </td>
                     <td className="max-w-[220px] py-2.5 pr-3">
-                      <p className="truncate font-medium text-foreground">
+                      <button
+                        type="button"
+                        onClick={() => openEditJob(job)}
+                        className="block max-w-full truncate text-left font-medium text-foreground hover:underline"
+                      >
                         {job.title}
-                      </p>
+                      </button>
                       {job.code ? (
                         <p className="font-mono text-[11px] text-muted">
                           {job.code}
@@ -476,28 +431,29 @@ export function JobsView({
                       </span>
                     </td>
                     <td className="py-2.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
+                      <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openPaymentModal(job)}
-                          title="Record payment"
-                          className="rounded-md p-1.5 text-muted hover:bg-border/50 hover:text-foreground"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-muted"
                         >
-                          <CreditCard className="h-3.5 w-3.5" />
+                          <CreditCard className="h-3.5 w-3.5 text-muted" />
+                          Pay
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditJob(job)}
-                          title="Edit job"
-                          className="rounded-md p-1.5 text-muted hover:bg-border/50 hover:text-foreground"
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-border bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-muted"
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Pencil className="h-3.5 w-3.5 text-muted" />
+                          Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteJob(job)}
                           title="Delete job"
-                          className="rounded-md p-1.5 text-muted hover:bg-negative/10 hover:text-negative"
+                          aria-label="Delete job"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-muted hover:bg-negative/10 hover:text-negative"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -512,178 +468,18 @@ export function JobsView({
       </DashboardCard>
 
       {/* Add/Edit Job Modal */}
-      {jobModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-          <form
-            onSubmit={handleSaveJob}
-            className="w-full max-w-lg rounded-2xl border border-border bg-background p-5 shadow-lg"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-semibold">
-                {jobModal.id ? "Edit job" : "Add job"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setJobModal(null)}
-                className="rounded-md p-1 text-muted hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[12px] font-medium">Client</label>
-                <select
-                  required
-                  value={jobModal.clientId}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, clientId: e.target.value })
-                  }
-                  className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                >
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[12px] font-medium">Project title</label>
-                <input
-                  required
-                  value={jobModal.title}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, title: e.target.value })
-                  }
-                  placeholder="e.g. Video Real estate"
-                  className="h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Job code</label>
-                <input
-                  value={jobModal.code}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, code: e.target.value })
-                  }
-                  placeholder="Optional"
-                  className="h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Category</label>
-                <select
-                  value={jobModal.type}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, type: e.target.value as JobType })
-                  }
-                  className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                >
-                  {JOB_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[12px] font-medium">Amount (USD)</label>
-                <input
-                  required
-                  value={jobModal.amount}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, amount: e.target.value })
-                  }
-                  placeholder="80.00"
-                  className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Job date</label>
-                <input
-                  type="date"
-                  required
-                  value={jobModal.jobDate}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, jobDate: e.target.value })
-                  }
-                  className="h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">
-                  Due date (auto +terms if blank)
-                </label>
-                <input
-                  type="date"
-                  value={jobModal.dueDate}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, dueDate: e.target.value })
-                  }
-                  className="h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[12px] font-medium">Work status</label>
-                <select
-                  value={jobModal.workStatus}
-                  onChange={(e) =>
-                    setJobModal({
-                      ...jobModal,
-                      workStatus: e.target.value as WorkStatus,
-                    })
-                  }
-                  className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-                >
-                  {WORK_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s.replace("_", " ")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[12px] font-medium">Notes</label>
-                <textarea
-                  rows={2}
-                  value={jobModal.notes}
-                  onChange={(e) =>
-                    setJobModal({ ...jobModal, notes: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-border px-2.5 py-2 text-[13px]"
-                />
-              </div>
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setJobModal(null)}
-                className="h-9 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-surface-muted"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-              >
-                {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                Save job
-              </button>
-            </div>
-          </form>
-        </div>
+      {jobModalOpen ? (
+        <JobEditModal
+          key={editingJob?.id ?? "new"}
+          job={editingJob}
+          clients={clients}
+          defaultUsdRate={defaultUsdRate}
+          onClose={() => {
+            setJobModalOpen(false);
+            setEditingJob(null);
+          }}
+          onSaved={() => router.refresh()}
+        />
       ) : null}
 
       {/* Payment Modal */}
@@ -692,7 +488,9 @@ export function JobsView({
           <div className="w-full max-w-md rounded-2xl border border-border bg-background p-5 shadow-lg">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="text-[15px] font-semibold">Record payment</h2>
+                <h2 className="text-[15px] font-semibold">
+                  {paymentModal.editingPaymentId ? "Edit payment" : "Record payment"}
+                </h2>
                 <p className="text-[12px] text-muted">
                   {paymentModal.job.title} · Remaining{" "}
                   <span className="tabular-nums font-medium text-foreground">
@@ -706,11 +504,22 @@ export function JobsView({
               <button
                 type="button"
                 onClick={() => setPaymentModal(null)}
+                aria-label="Close modal"
                 className="rounded-md p-1 text-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            {error ? (
+              <div
+                role="alert"
+                className="mb-3 flex items-center gap-2 rounded-lg border border-negative/25 bg-negative/5 px-3 py-2 text-[12px] text-negative"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : null}
 
             <form onSubmit={handleSavePayment} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -782,6 +591,15 @@ export function JobsView({
               </div>
 
               <div className="flex justify-end gap-2 pt-1">
+                {paymentModal.editingPaymentId ? (
+                  <button
+                    type="button"
+                    onClick={cancelEditPayment}
+                    className="mr-auto h-9 rounded-lg border border-border px-3 text-[13px] font-medium hover:bg-surface-muted"
+                  >
+                    Cancel edit
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setPaymentModal(null)}
@@ -795,7 +613,7 @@ export function JobsView({
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                  Save payment
+                  {paymentModal.editingPaymentId ? "Update payment" : "Save payment"}
                 </button>
               </div>
             </form>
@@ -806,28 +624,48 @@ export function JobsView({
                   Existing payments
                 </p>
                 <ul className="space-y-1.5 text-[12px]">
-                  {paymentModal.job.payments.map((p) => (
-                    <li
-                      key={p.id}
-                      className="flex items-center justify-between rounded-lg bg-surface-muted px-2.5 py-1.5"
-                    >
-                      <span className="tabular-nums">
-                        <strong>
-                          {formatMoney(p.amountMinor, paymentModal.job.currency)}
-                        </strong>{" "}
-                        · {p.paidAt}
-                        {p.method ? ` · ${p.method}` : ""}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePayment(p.id)}
-                        className="text-muted hover:text-negative"
-                        title="Delete payment"
+                  {paymentModal.job.payments.map((p) => {
+                    const isActive = paymentModal.editingPaymentId === p.id;
+                    return (
+                      <li
+                        key={p.id}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5",
+                          isActive
+                            ? "bg-primary/5 ring-1 ring-primary/30"
+                            : "bg-surface-muted",
+                        )}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </li>
-                  ))}
+                        <span className="tabular-nums min-w-0 truncate">
+                          <strong>
+                            {formatMoney(p.amountMinor, paymentModal.job.currency)}
+                          </strong>{" "}
+                          · {p.paidAt}
+                          {p.method ? ` · ${p.method}` : ""}
+                        </span>
+                        <div className="inline-flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditPayment(p)}
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-foreground hover:bg-border/60"
+                            title="Edit payment"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePayment(p.id)}
+                            className="rounded p-1 text-muted hover:text-negative"
+                            title="Delete payment"
+                            aria-label="Delete payment"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}
