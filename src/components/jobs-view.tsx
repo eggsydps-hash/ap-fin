@@ -33,6 +33,7 @@ interface JobsViewProps {
   clients: ClientWithStats[];
   defaultUsdRate: number;
   dbConfigured: boolean;
+  autoOpenAdd?: boolean;
 }
 
 interface JobFormState {
@@ -72,6 +73,7 @@ export function JobsView({
   clients,
   defaultUsdRate,
   dbConfigured,
+  autoOpenAdd = false,
 }: JobsViewProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -81,7 +83,22 @@ export function JobsView({
   const [sortBy, setSortBy] = useState<"date_desc" | "date_asc" | "amount_desc" | "due_asc">(
     "date_desc",
   );
-  const [jobModal, setJobModal] = useState<JobFormState | null>(null);
+  const [jobModal, setJobModal] = useState<JobFormState | null>(() => {
+    if (!autoOpenAdd || !dbConfigured || clients.length === 0) return null;
+    return {
+      clientId: clients[0]?.id ?? "",
+      code: "",
+      title: "",
+      type: "Custom",
+      amount: "",
+      currency: "USD",
+      fxRateToVnd: String(defaultUsdRate),
+      jobDate: getTodayIsoDate(),
+      dueDate: "",
+      workStatus: "in_progress",
+      notes: "",
+    };
+  });
   const [paymentModal, setPaymentModal] = useState<PaymentFormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

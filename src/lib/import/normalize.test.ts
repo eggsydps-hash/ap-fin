@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   autoSuggestMapping,
   buildImportPreview,
+  computeSourceRowHash,
   findNearDuplicateClients,
   isBlankOrSubtotalRow,
   parseFlexibleDate,
@@ -115,5 +116,35 @@ describe("import normalize helpers", () => {
     expect(preview.validRows[0]?.clientNameNormalized).toBe(
       preview.validRows[1]?.clientNameNormalized,
     );
+  });
+
+  it("distinguishes different jobs sharing the same code while deduplicating identical rows", () => {
+    const hashA = computeSourceRowHash({
+      code: "J99",
+      clientNameNormalized: "dave",
+      jobDate: "2026-10-23",
+      title: "J99",
+      amountMinor: 8800,
+      currency: "USD",
+    });
+    const hashB = computeSourceRowHash({
+      code: "J99",
+      clientNameNormalized: "nick",
+      jobDate: "2026-10-23",
+      title: "187 De Foiselet",
+      amountMinor: 10350,
+      currency: "USD",
+    });
+    const hashAReimport = computeSourceRowHash({
+      code: "j99",
+      clientNameNormalized: "dave",
+      jobDate: "2026-10-23",
+      title: "j99",
+      amountMinor: 8800,
+      currency: "USD",
+    });
+
+    expect(hashA).not.toBe(hashB);
+    expect(hashA).toBe(hashAReimport);
   });
 });

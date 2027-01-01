@@ -77,21 +77,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     let existingClientNames: string[] = [];
     const existingHashes = new Set<string>();
-    const existingCodes = new Set<string>();
     let dbConfigured = true;
 
     if (process.env.DATABASE_URL) {
       const db = getDb();
       const [dbClients, dbJobs] = await Promise.all([
         db.select({ name: clients.name }).from(clients),
-        db
-          .select({ sourceRowHash: jobs.sourceRowHash, code: jobs.code })
-          .from(jobs),
+        db.select({ sourceRowHash: jobs.sourceRowHash }).from(jobs),
       ]);
       existingClientNames = dbClients.map((c) => c.name);
       for (const j of dbJobs) {
         if (j.sourceRowHash) existingHashes.add(j.sourceRowHash);
-        if (j.code) existingCodes.add(j.code.trim().toUpperCase());
       }
     } else {
       dbConfigured = false;
@@ -105,10 +101,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       existingClientNames,
     });
 
-    const duplicateCount = preview.validRows.filter(
-      (r) =>
-        existingHashes.has(r.sourceRowHash) ||
-        (r.code ? existingCodes.has(r.code.trim().toUpperCase()) : false),
+    const duplicateCount = preview.validRows.filter((r) =>
+      existingHashes.has(r.sourceRowHash),
     ).length;
 
     return NextResponse.json({

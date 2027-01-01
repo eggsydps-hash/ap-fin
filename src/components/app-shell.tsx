@@ -294,7 +294,7 @@ export function AppShell({
               <span className="hidden sm:inline">Export</span>
             </a>
             <Link
-              href="/jobs"
+              href="/jobs?new=1"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />

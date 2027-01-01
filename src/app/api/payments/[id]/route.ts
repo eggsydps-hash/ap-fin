@@ -25,6 +25,13 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid payment ID" }, { status: 400 });
   }
 
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
+  }
+
   const db = getDb();
   const [deleted] = await db
     .delete(payments)

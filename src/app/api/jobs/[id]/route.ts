@@ -26,6 +26,13 @@ export async function GET(
     return NextResponse.json({ error: "Invalid job ID" }, { status: 400 });
   }
 
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
+  }
+
   const db = getDb();
   const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
   if (!job) {
@@ -63,6 +70,13 @@ export async function PATCH(
     );
   }
 
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
+  }
+
   const db = getDb();
   const data = parsed.data;
   const patch: Partial<typeof jobs.$inferInsert> = {
@@ -75,8 +89,10 @@ export async function PATCH(
   if (data.type !== undefined) patch.type = data.type;
   if (data.amountMinor !== undefined) patch.amount = data.amountMinor;
   if (data.currency !== undefined) patch.currency = data.currency;
-  if (data.fxRateToVnd !== undefined) {
-    patch.fxRateToVnd = data.currency === "VND" ? 1 : data.fxRateToVnd;
+  if (data.currency === "VND") {
+    patch.fxRateToVnd = 1;
+  } else if (data.fxRateToVnd !== undefined) {
+    patch.fxRateToVnd = data.fxRateToVnd;
   }
   if (data.jobDate !== undefined) patch.jobDate = data.jobDate;
   if (data.deliveredDate !== undefined) patch.deliveredDate = data.deliveredDate;
@@ -117,6 +133,13 @@ export async function DELETE(
   const { id } = await context.params;
   if (!idSchema.safeParse(id).success) {
     return NextResponse.json({ error: "Invalid job ID" }, { status: 400 });
+  }
+
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
   }
 
   const db = getDb();

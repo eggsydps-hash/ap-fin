@@ -702,6 +702,39 @@ export function ImportWizard() {
               </table>
             </div>
 
+            {preview.skippedRows.length > 0 ? (() => {
+              const nonBlankSkipped = preview.skippedRows.filter(
+                (r) => r.reason !== "Blank row",
+              );
+              const blankCount =
+                preview.skippedRows.length - nonBlankSkipped.length;
+              return (
+                <details className="mt-4 rounded-xl border border-border bg-surface-muted/50 p-3 text-[12px] text-muted">
+                  <summary className="cursor-pointer font-medium text-foreground">
+                    Skipped {preview.skippedRows.length} row(s) —{" "}
+                    {nonBlankSkipped.length} non-blank, {blankCount} blank
+                  </summary>
+                  {nonBlankSkipped.length > 0 ? (
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {nonBlankSkipped.slice(0, 25).map((r) => (
+                        <li key={r.rowNumber}>
+                          Row {r.rowNumber}: {r.reason}
+                          {r.sample ? ` (${r.sample})` : ""}
+                        </li>
+                      ))}
+                      {nonBlankSkipped.length > 25 ? (
+                        <li>…and {nonBlankSkipped.length - 25} more</li>
+                      ) : null}
+                    </ul>
+                  ) : (
+                    <p className="mt-2">
+                      All skipped rows were empty trailing rows.
+                    </p>
+                  )}
+                </details>
+              );
+            })() : null}
+
             {preview.errors.length > 0 ? (
               <div className="mt-4 rounded-xl border border-negative/25 bg-negative/5 p-3 text-[12px] text-negative">
                 <p className="font-semibold">

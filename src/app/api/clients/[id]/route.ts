@@ -27,6 +27,13 @@ export async function GET(
     return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
   }
 
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
+  }
+
   const db = getDb();
   const [client] = await db.select().from(clients).where(eq(clients.id, id));
   if (!client) {
@@ -61,6 +68,13 @@ export async function PATCH(
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid client update" },
       { status: 400 },
+    );
+  }
+
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
     );
   }
 
@@ -116,6 +130,13 @@ export async function DELETE(
   const { id } = await context.params;
   if (!idSchema.safeParse(id).success) {
     return NextResponse.json({ error: "Invalid client ID" }, { status: 400 });
+  }
+
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
   }
 
   const db = getDb();

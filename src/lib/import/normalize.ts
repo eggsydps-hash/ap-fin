@@ -273,9 +273,8 @@ export function computeSourceRowHash(params: {
   amountMinor: number;
   currency: Currency;
 }): string {
-  const key = params.code
-    ? `code:${params.code.trim().toUpperCase()}`
-    : `row:${params.clientNameNormalized}|${params.jobDate}|${params.title.trim().toLowerCase()}|${params.currency}|${params.amountMinor}`;
+  const codePart = params.code ? params.code.trim().toUpperCase() : "";
+  const key = `row:${codePart}|${params.clientNameNormalized}|${params.jobDate}|${params.title.trim().toLowerCase()}|${params.currency}|${params.amountMinor}`;
   return crypto.createHash("sha256").update(key).digest("hex");
 }
 

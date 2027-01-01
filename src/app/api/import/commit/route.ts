@@ -56,13 +56,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
 
       const existingJobs = await tx
-        .select({ code: jobs.code, sourceRowHash: jobs.sourceRowHash })
+        .select({ sourceRowHash: jobs.sourceRowHash })
         .from(jobs);
       const existingHashes = new Set<string>();
-      const existingCodes = new Set<string>();
       for (const j of existingJobs) {
         if (j.sourceRowHash) existingHashes.add(j.sourceRowHash);
-        if (j.code) existingCodes.add(j.code.trim().toUpperCase());
       }
 
       const [batch] = await tx
@@ -86,11 +84,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       let clientColorIndex = existingClients.length;
 
       for (const row of rows) {
-        const upperCode = row.code ? row.code.trim().toUpperCase() : null;
-        if (
-          existingHashes.has(row.sourceRowHash) ||
-          (upperCode && existingCodes.has(upperCode))
-        ) {
+        if (existingHashes.has(row.sourceRowHash)) {
           duplicateCount += 1;
           continue;
         }
@@ -153,7 +147,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
 
         existingHashes.add(row.sourceRowHash);
-        if (upperCode) existingCodes.add(upperCode);
         importedCount += 1;
 
         if (row.isPaid && row.paidAt) {

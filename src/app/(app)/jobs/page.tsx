@@ -7,8 +7,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function JobsPage() {
-  const [jobsData, clientsData, settings] = await Promise.all([
+interface JobsPageProps {
+  searchParams: Promise<{ new?: string }>;
+}
+
+export default async function JobsPage({ searchParams }: JobsPageProps) {
+  const [params, jobsData, clientsData, settings] = await Promise.all([
+    searchParams,
     getJobsWithBalances(),
     getClientsWithStats(),
     getWorkspaceSettings(),
@@ -20,6 +25,7 @@ export default async function JobsPage() {
       clients={clientsData.clients}
       defaultUsdRate={settings.defaultUsdRate}
       dbConfigured={jobsData.dbConfigured}
+      autoOpenAdd={params.new === "1"}
     />
   );
 }

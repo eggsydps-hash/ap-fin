@@ -26,6 +26,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json(
+      { error: "DATABASE_URL is not configured." },
+      { status: 500 },
+    );
+  }
+
   const db = getDb();
   const data = parsed.data;
 

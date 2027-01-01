@@ -56,7 +56,7 @@ export const jobs = pgTable(
   "jobs",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    code: text("code").unique(),
+    code: text("code"),
     clientId: uuid("client_id")
       .notNull()
       .references(() => clients.id, { onDelete: "restrict" }),
@@ -88,6 +88,7 @@ export const jobs = pgTable(
       .notNull(),
   },
   (table) => [
+    index("jobs_code_idx").on(table.code),
     index("jobs_client_id_idx").on(table.clientId),
     index("jobs_job_date_idx").on(table.jobDate),
     index("jobs_due_date_idx").on(table.dueDate),

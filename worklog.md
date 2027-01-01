@@ -80,10 +80,26 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Updated `README.md` with feature overview and scripts.
 - Added `src/lib/csv.test.ts`.
 - **Verification:** `typecheck` OK (0 errors), `lint` OK (0 errors, 0 warnings), `test` 35/35 passed (8 suites), `build` OK (compiled in 1.39s).
+- **Deploy & E2E verification:**
+  - Updated `.gitignore` to ignore `next-env.d.ts`, `tsconfig.tsbuildinfo`, `playwright-report/`, and `test-results/`.
+  - Committed and pushed Phases 4–6 (`b735112`) to `main` to trigger Vercel deploy.
+  - Installed Playwright Chromium and ran `bun run test:e2e` against local production build (`http://127.0.0.1:3099`): **3 passed, 1 skipped** (health 200, protected APIs 401, `/` redirects to `/login`; optional authenticated route test skipped with no DB writes).
+
+## 2027-01-01 — Audit fixes
+- **Duplicate job code import bug (`A23102601`):**
+  - Dropped `.unique()` on `jobs.code` in `src/db/schema.ts` and added non-unique index `jobs_code_idx`.
+  - Generated migration `drizzle/0001_useful_menace.sql` (`DROP CONSTRAINT jobs_code_unique` + `CREATE INDEX jobs_code_idx`).
+  - Updated `computeSourceRowHash` (`src/lib/import/normalize.ts`) to hash full row identity (`code|clientNameNormalized|jobDate|title|currency|amountMinor`) so distinct jobs sharing a code are both imported while identical rows remain deduplicated.
+  - Removed `existingCodes` skipping in `src/app/api/import/preview/route.ts` and `src/app/api/import/commit/route.ts`.
+  - Added regression test in `src/lib/import/normalize.test.ts`.
+- **Skipped rows visibility:** Added collapsible skipped rows summary/list in Import Preview (`src/components/import-wizard.tsx`).
+- **Top-bar Add job button:** Updated `src/components/app-shell.tsx` to link to `/jobs?new=1`; wired `autoOpenAdd` in `src/app/(app)/jobs/page.tsx` and `src/components/jobs-view.tsx` (lazy `useState` initializer).
+- **API route hardening:** Added `DATABASE_URL` guard before `getDb()` in `jobs/[id]`, `clients/[id]`, `payments`, and `payments/[id]` routes; ensured `PATCH /api/jobs/[id]` always resets `fxRateToVnd` to `1` when switching `currency` to `"VND"`.
+- **Verification:** `data/income.xlsx` dry-run shows 61/61 unique hashes (`$3,574.00` paid) in `Done jobs` and 6/6 unique hashes (`$520.00` unpaid) in `Jobs`; `typecheck` OK, `lint` OK, `test` 36/36 passed, `build` OK.
 
 ---
 
-## Next steps (manual owner verification on Vercel + Neon)
-- Run `bun run db:migrate` against your Neon database (if not already applied), commit/push changes to deploy on Vercel.
-- Run `bun run test:e2e` with `PLAYWRIGHT_BASE_URL` (and optionally `TEST_APP_PASSWORD`) against the deployed preview/production URL.
-- Import `data/income.xlsx` at `/import` and spot-check Overview totals against a SQL check and Excel `Dash data`.
+## Status
+- All planned phases (0–6) and audit fixes are implemented, verified, and pushed to `main`.
+- **Action needed:** Run `bun run db:migrate` to apply `drizzle/0001_useful_menace.sql` (drops unique constraint on `jobs.code`) before re-importing `Done jobs`.
+- Optional: Run `PLAYWRIGHT_BASE_URL=<vercel-url> TEST_APP_PASSWORD=<password> bun run test:e2e` and spot-check Overview totals against Excel `Dash data`.
