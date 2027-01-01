@@ -26,6 +26,7 @@ interface UnpaidViewProps {
   hideHeader?: boolean;
   initialClientId?: string;
   initialCurrency?: "all" | Currency;
+  baseCurrency?: Currency;
 }
 
 interface PartialModalState {
@@ -53,6 +54,7 @@ export function UnpaidView({
   hideHeader = false,
   initialClientId = "all",
   initialCurrency = "all",
+  baseCurrency = "USD",
 }: UnpaidViewProps) {
   const router = useRouter();
   const [selectedBucket, setSelectedBucket] = useState<"all" | AgingBucket>(
@@ -97,7 +99,7 @@ export function UnpaidView({
   );
 
   const displayCurrency: Currency =
-    currencyFilter === "USD" ? "USD" : "VND";
+    currencyFilter === "all" ? baseCurrency : currencyFilter;
 
   const visibleJobs = useMemo(() => {
     if (selectedBucket === "all") return summary.jobs;
@@ -349,7 +351,7 @@ export function UnpaidView({
           aria-label="Filter by currency"
           className="h-9 rounded-lg border border-border bg-background px-2.5 text-[13px]"
         >
-          <option value="all">All currencies (VND totals)</option>
+          <option value="all">All currencies ({baseCurrency} totals)</option>
           <option value="USD">USD only</option>
           <option value="VND">VND only</option>
         </select>

@@ -1,6 +1,10 @@
 import { OverviewDashboard } from "@/components/overview-dashboard";
 import { computeOverviewAnalytics, parseOverviewFilters } from "@/lib/analytics";
-import { getClientsWithStats, getJobsWithBalances } from "@/lib/queries";
+import {
+  getClientsWithStats,
+  getJobsWithBalances,
+  getWorkspaceSettings,
+} from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +13,11 @@ interface OverviewPageProps {
 }
 
 export default async function OverviewPage({ searchParams }: OverviewPageProps) {
-  const [rawParams, jobsData, clientsData] = await Promise.all([
+  const [rawParams, jobsData, clientsData, workspaceSettings] = await Promise.all([
     searchParams,
     getJobsWithBalances(),
     getClientsWithStats(),
+    getWorkspaceSettings(),
   ]);
 
   const filters = parseOverviewFilters(rawParams);
@@ -20,6 +25,7 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
     jobs: jobsData.jobs,
     clients: clientsData.clients,
     filters,
+    baseCurrency: workspaceSettings.baseCurrency,
   });
 
   return (
@@ -29,6 +35,7 @@ export default async function OverviewPage({ searchParams }: OverviewPageProps) 
       allJobs={jobsData.jobs}
       allClients={clientsData.clients}
       dbConfigured={jobsData.dbConfigured}
+      baseCurrency={workspaceSettings.baseCurrency}
     />
   );
 }

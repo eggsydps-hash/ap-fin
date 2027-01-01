@@ -284,11 +284,12 @@ export function computeOverviewAnalytics(params: {
   jobs: JobWithDerived[];
   clients: ClientWithStats[];
   filters: OverviewFilters;
+  baseCurrency?: Currency;
 }): OverviewAnalytics {
-  const { jobs, clients, filters } = params;
+  const { jobs, clients, filters, baseCurrency = "USD" } = params;
 
   const displayCurrency: Currency =
-    filters.currency === "USD" ? "USD" : "VND";
+    filters.currency === "all" ? baseCurrency : filters.currency;
 
   const previousPeriod =
     filters.fromIso && filters.toIso

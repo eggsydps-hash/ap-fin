@@ -229,7 +229,12 @@ describe("computeOverviewAnalytics", () => {
       { range: "custom", from: "2027-01-01", to: "2027-01-15", granularity: "day" },
       todayIso,
     );
-    const analytics = computeOverviewAnalytics({ jobs, clients, filters });
+    const analytics = computeOverviewAnalytics({
+      jobs,
+      clients,
+      filters,
+      baseCurrency: "VND",
+    });
 
     expect(analytics.displayCurrency).toBe("VND");
     // Received in Jan 1..15: j1 payment (100 * 24000 = 2,400,000) + j3 partial (500,000)
@@ -261,6 +266,20 @@ describe("computeOverviewAnalytics", () => {
     expect(analytics.timeSeries).toHaveLength(2);
     expect(analytics.timeSeries[0]?.bucket).toBe("2027-01-06");
     expect(analytics.timeSeries[1]?.bucket).toBe("2027-01-10");
+  });
+
+  it("defaults displayCurrency to USD when baseCurrency is omitted", () => {
+    const filters = parseOverviewFilters(
+      { range: "custom", from: "2027-01-01", to: "2027-01-15" },
+      todayIso,
+    );
+    const analytics = computeOverviewAnalytics({ jobs, clients, filters });
+
+    expect(analytics.displayCurrency).toBe("USD");
+    expect(analytics.kpis.received.valueMinor).toBe(10000);
+    expect(analytics.kpis.billed.valueMinor).toBe(10000);
+    expect(analytics.kpis.outstanding.valueMinor).toBe(0);
+    expect(analytics.kpis.overdue.valueMinor).toBe(0);
   });
 
   it("filters to USD only when currency=USD", () => {

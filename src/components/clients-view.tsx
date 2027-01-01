@@ -5,15 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, Plus, Users, X } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
+import type { Currency } from "@/db/schema";
 import { formatMoney } from "@/lib/money";
 import type { ClientWithStats } from "@/lib/queries";
 
 interface ClientsViewProps {
   initialClients: ClientWithStats[];
   dbConfigured: boolean;
+  baseCurrency?: Currency;
 }
 
-export function ClientsView({ initialClients, dbConfigured }: ClientsViewProps) {
+export function ClientsView({
+  initialClients,
+  dbConfigured,
+  baseCurrency = "USD",
+}: ClientsViewProps) {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
@@ -107,7 +113,16 @@ export function ClientsView({ initialClients, dbConfigured }: ClientsViewProps) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {initialClients.map((c) => (
+                {initialClients.map((c) => {
+                  const receivedMinor =
+                    baseCurrency === "USD"
+                      ? c.receivedUsdMinor
+                      : c.receivedVndMinor;
+                  const unpaidMinor =
+                    baseCurrency === "USD"
+                      ? c.unpaidUsdMinor
+                      : c.unpaidVndMinor;
+                  return (
                   <tr key={c.id} className="hover:bg-surface-muted/50">
                     <td className="py-2.5 pr-3">
                       <Link
@@ -133,24 +148,25 @@ export function ClientsView({ initialClients, dbConfigured }: ClientsViewProps) 
                       {c.jobCount}
                     </td>
                     <td className="tabular-nums py-2.5 pr-3 text-right font-medium">
-                      {formatMoney(c.receivedVndMinor, "VND")}
+                      {formatMoney(receivedMinor, baseCurrency)}
                     </td>
                     <td className="tabular-nums py-2.5 pr-3 text-right">
                       <span
                         className={
-                          c.unpaidVndMinor > 0
+                          unpaidMinor > 0
                             ? "font-medium text-negative"
                             : "text-muted"
                         }
                       >
-                        {formatMoney(c.unpaidVndMinor, "VND")}
+                        {formatMoney(unpaidMinor, baseCurrency)}
                       </span>
                     </td>
                     <td className="tabular-nums py-2.5 text-right text-muted">
                       {c.avgDaysToPay !== null ? `${c.avgDaysToPay}d` : "—"}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

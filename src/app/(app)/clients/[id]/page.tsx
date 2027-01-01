@@ -4,7 +4,11 @@ import { ArrowLeft, Briefcase } from "lucide-react";
 import { ClientDetailActions } from "@/components/client-detail-actions";
 import { DashboardCard } from "@/components/dashboard-card";
 import { formatMoney } from "@/lib/money";
-import { getClientsWithStats, getJobsWithBalances } from "@/lib/queries";
+import {
+  getClientsWithStats,
+  getJobsWithBalances,
+  getWorkspaceSettings,
+} from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +21,10 @@ export default async function ClientDetailPage({
   params,
 }: ClientDetailPageProps) {
   const { id } = await params;
-  const [clientsData, jobsData] = await Promise.all([
+  const [clientsData, jobsData, workspaceSettings] = await Promise.all([
     getClientsWithStats(),
     getJobsWithBalances(),
+    getWorkspaceSettings(),
   ]);
 
   const client = clientsData.clients.find((c) => c.id === id);
@@ -28,6 +33,11 @@ export default async function ClientDetailPage({
   }
 
   const clientJobs = jobsData.jobs.filter((j) => j.clientId === client.id);
+  const baseCurrency = workspaceSettings.baseCurrency;
+  const receivedMinor =
+    baseCurrency === "USD" ? client.receivedUsdMinor : client.receivedVndMinor;
+  const unpaidMinor =
+    baseCurrency === "USD" ? client.unpaidUsdMinor : client.unpaidVndMinor;
 
   return (
     <div className="space-y-5 p-4 lg:p-6">
@@ -62,20 +72,24 @@ export default async function ClientDetailPage({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-border p-4">
-          <p className="text-[12px] text-muted">Total received (VND)</p>
+          <p className="text-[12px] text-muted">
+            Total received ({baseCurrency})
+          </p>
           <p className="tabular-nums mt-1 text-[22px] font-semibold">
-            {formatMoney(client.receivedVndMinor, "VND")}
+            {formatMoney(receivedMinor, baseCurrency)}
           </p>
         </div>
         <div className="rounded-2xl border border-border p-4">
-          <p className="text-[12px] text-muted">Unpaid balance (VND)</p>
+          <p className="text-[12px] text-muted">
+            Unpaid balance ({baseCurrency})
+          </p>
           <p
             className={cn(
               "tabular-nums mt-1 text-[22px] font-semibold",
-              client.unpaidVndMinor > 0 ? "text-negative" : "text-foreground",
+              unpaidMinor > 0 ? "text-negative" : "text-foreground",
             )}
           >
-            {formatMoney(client.unpaidVndMinor, "VND")}
+            {formatMoney(unpaidMinor, baseCurrency)}
           </p>
         </div>
         <div className="rounded-2xl border border-border p-4">

@@ -72,15 +72,19 @@ export interface ClientWithStats {
   avgDaysToPay: number | null;
 }
 
-export const DEFAULT_SETTINGS: Omit<Settings, "updatedAt"> = {
+export type WorkspaceSettings = Omit<Settings, "updatedAt" | "baseCurrency"> & {
+  baseCurrency: Currency;
+};
+
+export const DEFAULT_SETTINGS: WorkspaceSettings = {
   id: 1,
   workspaceName: "AP Fin",
-  baseCurrency: "VND",
+  baseCurrency: "USD",
   defaultPaymentTermsDays: 14,
   defaultUsdRate: 25000,
 };
 
-export async function getWorkspaceSettings(): Promise<Omit<Settings, "updatedAt">> {
+export async function getWorkspaceSettings(): Promise<WorkspaceSettings> {
   if (!process.env.DATABASE_URL) return DEFAULT_SETTINGS;
   try {
     const db = getDb();

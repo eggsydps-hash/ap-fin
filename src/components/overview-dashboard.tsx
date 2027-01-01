@@ -22,7 +22,7 @@ import {
   IncomeShareDonut,
 } from "@/components/overview-charts";
 import { UnpaidView } from "@/components/unpaid-view";
-import { JOB_TYPES } from "@/db/schema";
+import { JOB_TYPES, type Currency } from "@/db/schema";
 import {
   DATE_PRESETS,
   DATE_PRESET_LABELS,
@@ -43,6 +43,7 @@ interface OverviewDashboardProps {
   allJobs: JobWithDerived[];
   allClients: ClientWithStats[];
   dbConfigured: boolean;
+  baseCurrency?: Currency;
 }
 
 const TAB_LABELS: Record<OverviewTab, string> = {
@@ -75,6 +76,7 @@ export function OverviewDashboard({
   allJobs,
   allClients,
   dbConfigured,
+  baseCurrency = "USD",
 }: OverviewDashboardProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -313,7 +315,7 @@ export function OverviewDashboard({
             aria-label="Currency filter"
             className="h-8 rounded-lg border border-border bg-background px-2.5 text-[12px]"
           >
-            <option value="all">All (VND)</option>
+            <option value="all">All ({baseCurrency})</option>
             <option value="USD">USD</option>
             <option value="VND">VND</option>
           </select>
@@ -372,6 +374,7 @@ export function OverviewDashboard({
             hideHeader
             initialClientId={filters.clientId}
             initialCurrency={filters.currency}
+            baseCurrency={baseCurrency}
           />
         ) : null}
 
