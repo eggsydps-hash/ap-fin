@@ -1,7 +1,15 @@
 import { Settings } from "lucide-react";
 import { DashboardCard } from "@/components/dashboard-card";
+import { SettingsForm } from "@/components/settings-form";
+import type { Currency } from "@/db/schema";
+import { getWorkspaceSettings } from "@/lib/queries";
 
-export default function SettingsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SettingsPage() {
+  const current = await getWorkspaceSettings();
+  const dbConfigured = Boolean(process.env.DATABASE_URL);
+
   return (
     <div className="space-y-5 p-4 lg:p-6">
       <div>
@@ -17,12 +25,18 @@ export default function SettingsPage() {
       <DashboardCard
         icon={<Settings className="h-4 w-4" />}
         title="Workspace preferences"
-        subtitle="Defaults: VND base currency · 14-day terms · 25,000 VND/USD"
+        subtitle="Saved exchange rates remain locked on historical records"
         footerLeft="CSV export arrives in Phase 6"
       >
-        <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-border bg-surface-muted/60 text-[13px] text-muted">
-          Settings form and CSV export will be wired up in upcoming phases.
-        </div>
+        <SettingsForm
+          initial={{
+            workspaceName: current.workspaceName,
+            baseCurrency: current.baseCurrency as Currency,
+            defaultPaymentTermsDays: current.defaultPaymentTermsDays,
+            defaultUsdRate: current.defaultUsdRate,
+          }}
+          dbConfigured={dbConfigured}
+        />
       </DashboardCard>
     </div>
   );
