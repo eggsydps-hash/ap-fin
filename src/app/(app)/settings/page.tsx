@@ -38,16 +38,16 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="text-[13px] text-muted">
-          Workspace name, default payment terms, and CSV export. All amounts are
-          in USD.
+          Workspace name and CSV export. Default due date is the end of the
+          issue month; all amounts are in USD.
         </p>
       </div>
 
       <DashboardCard
         icon={<Settings className="h-4 w-4" />}
         title="Workspace preferences"
-        subtitle="Default payment terms apply to newly created jobs"
-        footerLeft="Currency: USD ($)"
+        subtitle="Applies across the dashboard"
+        footerLeft="Default due date: End of issue month · Currency: USD ($)"
       >
         <SettingsForm
           initial={{

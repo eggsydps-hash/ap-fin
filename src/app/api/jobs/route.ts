@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { clients, jobs } from "@/db/schema";
 import { getSession } from "@/lib/auth";
-import { addDays } from "@/lib/dates";
-import { getJobsWithBalances, getWorkspaceSettings } from "@/lib/queries";
+import { getMonthBounds } from "@/lib/dates";
+import { getJobsWithBalances } from "@/lib/queries";
 import { createJobSchema } from "@/lib/validation";
 
 export async function GET(): Promise<NextResponse> {
@@ -46,7 +46,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const db = getDb();
   const data = parsed.data;
-  const workspaceSettings = await getWorkspaceSettings();
 
   const [client] = await db
     .select({ id: clients.id })
@@ -56,8 +55,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Client not found." }, { status: 404 });
   }
 
-  const dueDate =
-    data.dueDate ?? addDays(data.jobDate, workspaceSettings.defaultPaymentTermsDays);
+  const dueDate = data.dueDate ?? getMonthBounds(data.jobDate).end;
   const fxRateToVnd = data.currency === "VND" ? 1 : data.fxRateToVnd;
 
   try {

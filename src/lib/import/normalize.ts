@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { Currency, JobType, WorkStatus } from "@/db/schema";
-import { addDays, getTodayIsoDate } from "@/lib/dates";
+import { getMonthBounds, getTodayIsoDate } from "@/lib/dates";
 import { parseMoneyToMinorUnits } from "@/lib/money";
 import type {
   ColumnMapping,
@@ -452,10 +452,10 @@ export function buildImportPreview(params: {
     // Due date (deadline)
     const rawDue = getRaw(row, "dueDate");
     const parsedDue = parseFlexibleDate(rawDue);
-    const dueDate = parsedDue ?? addDays(jobDate, defaults.defaultPaymentTermsDays);
+    const dueDate = parsedDue ?? getMonthBounds(jobDate).end;
     if (rawDue && !parsedDue && getText(row, "dueDate")) {
       warnings.push(
-        `Non-date deadline "${getText(row, "dueDate")}" ignored; defaulted to +${defaults.defaultPaymentTermsDays}d`,
+        `Non-date deadline "${getText(row, "dueDate")}" ignored; defaulted to end of month`,
       );
     }
 

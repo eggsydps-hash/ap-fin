@@ -282,7 +282,7 @@ export function JobEditModal({
 
           <div className="space-y-1">
             <label className="text-[12px] font-medium">
-              {job ? "Due date (optional)" : "Due date (auto +terms if blank)"}
+              {job ? "Due date (optional)" : "Due date (end of month if blank)"}
             </label>
             <input
               type="date"

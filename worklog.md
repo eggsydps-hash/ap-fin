@@ -119,6 +119,11 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Unblocked **Add job** button and `?new=1` auto-open in `src/components/jobs-view.tsx` when `clients.length === 0`.
 - **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 38/38 passed, `build` OK.
 
+## 2027-01-02 — Default due date: end of issue month (local, uncommitted)
+- Changed default `dueDate` from `jobDate + 14 days` to `getMonthBounds(jobDate).end` in `src/app/api/jobs/route.ts` and `src/lib/import/normalize.ts`.
+- Updated `src/components/job-edit-modal.tsx` label (`"Due date (end of month if blank)"`), removed the `Payment terms (days)` input from `src/components/settings-form.tsx`, and updated `src/app/(app)/settings/page.tsx` copy.
+- Added end-of-month assertion in `src/lib/import/normalize.test.ts`.
+
 ---
 
 ## Status

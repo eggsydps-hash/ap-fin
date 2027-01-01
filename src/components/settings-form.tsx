@@ -18,9 +18,6 @@ interface SettingsFormProps {
 export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
   const router = useRouter();
   const [workspaceName, setWorkspaceName] = useState(initial.workspaceName);
-  const [defaultPaymentTermsDays, setDefaultPaymentTermsDays] = useState(
-    String(initial.defaultPaymentTermsDays),
-  );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,10 +34,6 @@ export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
         body: JSON.stringify({
           workspaceName,
           baseCurrency: "USD",
-          defaultPaymentTermsDays: Math.max(
-            0,
-            Math.round(Number(defaultPaymentTermsDays) || 14),
-          ),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -67,17 +60,10 @@ export function SettingsForm({ initial, dbConfigured }: SettingsFormProps) {
         />
       </div>
 
-      <div className="max-w-[200px] space-y-1">
-        <label className="text-[12px] font-medium">Payment terms (days)</label>
-        <input
-          type="number"
-          min={0}
-          max={365}
-          value={defaultPaymentTermsDays}
-          onChange={(e) => setDefaultPaymentTermsDays(e.target.value)}
-          className="tabular-nums h-9 w-full rounded-lg border border-border px-2.5 text-[13px]"
-        />
-      </div>
+      <p className="text-[12px] text-muted">
+        Jobs without an explicit due date automatically fall due on the last day
+        of the job&apos;s issue month.
+      </p>
 
       {error ? (
         <p className="rounded-lg bg-negative/5 px-3 py-2 text-[12px] text-negative">

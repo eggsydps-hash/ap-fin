@@ -113,6 +113,8 @@ describe("import normalize helpers", () => {
       count: 1,
     });
     expect(preview.missingPaidDateCount).toBe(1);
+    expect(preview.validRows[0]?.dueDate).toBe("2026-12-31");
+    expect(preview.validRows[1]?.dueDate).toBe("2026-12-31");
     expect(preview.validRows[0]?.clientNameNormalized).toBe(
       preview.validRows[1]?.clientNameNormalized,
     );
