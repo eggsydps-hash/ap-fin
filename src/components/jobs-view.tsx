@@ -63,7 +63,7 @@ export function JobsView({
     "date_desc",
   );
   const [jobModalOpen, setJobModalOpen] = useState(
-    () => autoOpenAdd && dbConfigured && clients.length > 0,
+    () => autoOpenAdd && dbConfigured,
   );
   const [editingJob, setEditingJob] = useState<JobWithDerived | null>(null);
   const [paymentModal, setPaymentModal] = useState<PaymentFormState | null>(null);
@@ -261,7 +261,7 @@ export function JobsView({
         <button
           type="button"
           onClick={openAddJob}
-          disabled={!dbConfigured || clients.length === 0}
+          disabled={!dbConfigured}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />

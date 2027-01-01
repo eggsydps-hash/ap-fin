@@ -42,6 +42,9 @@ export function JobEditModal({
   const [clientId, setClientId] = useState(
     job?.clientId ?? defaultClientId ?? clients[0]?.id ?? "",
   );
+  const [creatingClient, setCreatingClient] = useState(clients.length === 0);
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientContact, setNewClientContact] = useState("");
   const [title, setTitle] = useState(job?.title ?? "");
   const [code, setCode] = useState(job?.code ?? "");
   const [type, setType] = useState<JobType>(job?.type ?? "Custom");
@@ -69,8 +72,36 @@ export function JobEditModal({
 
     setSaving(true);
     try {
+      let targetClientId = clientId;
+      if (creatingClient) {
+        const trimmedName = newClientName.trim();
+        if (!trimmedName) {
+          setError("Enter a client name.");
+          setSaving(false);
+          return;
+        }
+        const clientRes = await fetch("/api/clients", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: trimmedName,
+            contact: newClientContact.trim() || null,
+          }),
+        });
+        const clientData = (await clientRes.json().catch(() => ({}))) as {
+          error?: string;
+          client?: { id?: string };
+        };
+        if (!clientRes.ok || !clientData.client?.id) {
+          setError(clientData.error ?? "Failed to create client.");
+          setSaving(false);
+          return;
+        }
+        targetClientId = clientData.client.id;
+      }
+
       const payload = {
-        clientId,
+        clientId: targetClientId,
         code: code || null,
         title,
         type,
@@ -134,19 +165,61 @@ export function JobEditModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2">
-            <label className="text-[12px] font-medium">Client</label>
-            <select
-              required
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
-            >
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[12px] font-medium">Client</label>
+              {clients.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setCreatingClient((prev) => !prev);
+                  }}
+                  className="text-[12px] font-medium text-foreground underline underline-offset-2 hover:opacity-80"
+                >
+                  {creatingClient ? "Choose existing" : "+ New client"}
+                </button>
+              ) : null}
+            </div>
+            {creatingClient ? (
+              <div className="space-y-2 rounded-lg border border-border bg-surface-muted/40 p-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-muted">
+                    New client name
+                  </label>
+                  <input
+                    required
+                    value={newClientName}
+                    onChange={(e) => setNewClientName(e.target.value)}
+                    placeholder="e.g. Acme Studio"
+                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-medium text-muted">
+                    Contact / PayPal email
+                  </label>
+                  <input
+                    value={newClientContact}
+                    onChange={(e) => setNewClientContact(e.target.value)}
+                    placeholder="Optional"
+                    className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <select
+                required
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                className="h-9 w-full rounded-lg border border-border bg-background px-2.5 text-[13px]"
+              >
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="space-y-1 sm:col-span-2">

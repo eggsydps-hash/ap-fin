@@ -114,6 +114,11 @@ Chronological progress log for `ap-fin` following `PLAN.md`.
 - Updated `src/lib/analytics.test.ts` and `src/lib/csv.test.ts`.
 - **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 38/38 passed, `build` OK.
 
+## 2027-01-02 — Inline new client in Add/Edit Job modal
+- Added `+ New client` / `Choose existing` inline toggle inside `src/components/job-edit-modal.tsx` (creates the client via `POST /api/clients` before saving the job, defaults to new-client mode if no clients exist yet).
+- Unblocked **Add job** button and `?new=1` auto-open in `src/components/jobs-view.tsx` when `clients.length === 0`.
+- **Verification:** `typecheck` OK, `lint` OK (0 errors, 0 warnings), `test` 38/38 passed, `build` OK.
+
 ---
 
 ## Status
